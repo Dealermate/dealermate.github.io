@@ -1,7 +1,8 @@
-import {buildMessage} from './transport-message.mjs';
+import {buildMessage} from './transport-message.mjs?v=2';
 const $=id=>document.getElementById(id),form=$('requestForm');
 const DRAFT='dealermateTransportDraftV1',PLACES='dealermateTransportPlacesV1';
 let places=[],placeSide=null,searchId=0,loader,timer;
+let activeRecordId=null, savedSnapshot='', contactSide=null;
 function status(text){$('status').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',6000);}
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{status('자동 저장을 하지 못했습니다. 문구를 복사해 보관해 주세요.');return false;}}
@@ -19,15 +20,15 @@ const draft=read(DRAFT,{});
 for(const input of form.elements){if(input.name&&typeof draft[input.name]==='string')input.value=draft[input.name];}
 const stored=read(PLACES,[]);
 places=Array.isArray(stored)?stored.filter(p=>p&&typeof p.id==='string'&&typeof p.label==='string'&&p.data&&typeof p.data==='object'):[];
-renderPlaces();refresh(false);
+renderPlaces();refresh(false);savedSnapshot=JSON.stringify(values());
 form.addEventListener('submit',e=>e.preventDefault());
 form.addEventListener('input',()=>refresh());
 form.addEventListener('change',()=>refresh());
-$('reset').onclick=()=>{if(!confirm('작성 중인 탁송 신청서를 비울까요? 저장한 장소는 유지됩니다.'))return;form.reset();$('originPreset').value='';$('destinationPreset').value='';refresh();};
+$('reset').onclick=()=>{if(!confirm('작성 중인 탁송 신청서를 비울까요? 저장한 장소와 탁송목록은 유지됩니다.'))return;activeRecordId=null;form.reset();$('originPreset').value='';$('destinationPreset').value='';for(const side of ['origin','destination','vendor'])$(side+'Contact').value='';refresh();savedSnapshot=JSON.stringify(values());renderRecords();};
 for(const side of ['origin','destination']){
  $(side+'Preset').onchange=e=>{
   const p=places.find(p=>p.id===e.target.value);if(!p)return;
-  for(const key of ['Address','Detail','Name','Phone'])form.elements[side+key].value=String(p.data[key]||'');
+  for(const key of ['Address','Detail','Phone'])form.elements[side+key].value=String(p.data[key]||'');
   refresh();
  };
 }
@@ -41,7 +42,7 @@ $('placeForm').onsubmit=e=>{
  e.preventDefault();const label=$('placeName').value.trim();if(!label)return;
  const existing=places.find(p=>p.label===label);
  if(existing&&!confirm('같은 이름의 장소가 있습니다. 현재 주소와 연락처로 바꿀까요?'))return;
- const d=values(),data=Object.fromEntries(['Address','Detail','Name','Phone'].map(k=>[k,d[placeSide+k]]));
+ const d=values(),data=Object.fromEntries(['Address','Detail','Phone'].map(k=>[k,d[placeSide+k]]));
  const p={id:existing?.id||crypto.randomUUID(),label,data};
  const next=existing?places.map(old=>old.id===p.id?p:old):[...places,p];
  if(!write(PLACES,next))return;places=next;renderPlaces();$(placeSide+'Preset').value=p.id;$('placeDialog').close();status('장소를 저장했습니다.');
@@ -59,14 +60,6 @@ async function copy(){
  catch{manualCopy(text);}
 }
 $('copy').onclick=copy;
-$('share').onclick=async()=>{
- const text=buildMessage(values());
- if(typeof navigator.share==='function'){
-  try{await navigator.share({title:'탁송의뢰',text});return;}
-  catch(error){if(error.name==='AbortError')return;}
- }
- await copy();
-};
 function postcode(){
  if(window.kakao?.Postcode)return Promise.resolve(window.kakao.Postcode);
  if(!loader)loader=new Promise((resolve,reject)=>{
@@ -93,3 +86,102 @@ document.querySelectorAll('[data-search]').forEach(button=>button.onclick=async(
 });
 $('addressDialog').onclose=()=>{if(!$('addressDialog').open)$('addressResults').replaceChildren();};
 window.addEventListener('storage',e=>{if(e.key==='calculatorTheme')document.documentElement.dataset.theme=e.newValue==='dark'?'dark':'light';});
+
+const CONTACTS='dealermateTransportContactsV1',RECORDS='dealermateTransportRecordsV1';
+const rawContacts=read(CONTACTS,[]),rawRecords=read(RECORDS,[]);
+let contacts=Array.isArray(rawContacts)?rawContacts.filter(x=>x&&typeof x.id==='string'&&typeof x.label==='string'&&typeof x.phone==='string'):[];
+let records=Array.isArray(rawRecords)?rawRecords.filter(x=>x&&typeof x.id==='string'&&x.data&&typeof x.data==='object'):[];
+const phoneValue=side=>side==='vendor'?$('vendorPhone'):form.elements[side+'Phone'];
+function renderContacts(){
+ for(const side of ['origin','destination','vendor']){
+  const select=$(side+'Contact'),current=select.value;
+  select.replaceChildren(new Option('저장한 연락처 선택',''));
+  for(const c of contacts)select.add(new Option(c.label+' · '+c.phone,c.id));
+  if(contacts.some(x=>x.id===current))select.value=current;
+ }
+}
+renderContacts();
+for(const side of ['origin','destination','vendor']){
+ $(side+'Contact').onchange=e=>{const c=contacts.find(c=>c.id===e.target.value);if(c){phoneValue(side).value=c.phone;refresh();}};
+}
+document.querySelectorAll('[data-contact-save]').forEach(button=>button.onclick=()=>{
+ contactSide=button.dataset.contactSave;$('contactLabel').value='';$('contactPhone').value=phoneValue(contactSide).value;
+ $('contactDialog').showModal();$('contactLabel').focus();
+});
+$('cancelContact').onclick=()=>$('contactDialog').close();
+$('contactForm').onsubmit=e=>{
+ e.preventDefault();const label=$('contactLabel').value.trim(),phone=$('contactPhone').value.trim();
+ if(!label||!phone||!/^[+\d()\s-]{3,40}$/.test(phone)){status('별칭과 올바른 전화번호를 입력해 주세요.');return;}
+ const old=contacts.find(c=>c.label===label);
+ if(old&&!confirm('같은 별칭의 연락처를 새 번호로 바꿀까요?'))return;
+ const item={id:old?.id||crypto.randomUUID(),label,phone};
+ const next=old?contacts.map(c=>c.id===old.id?item:c):[...contacts,item];
+ if(!write(CONTACTS,next))return;
+ contacts=next;renderContacts();$(contactSide+'Contact').value=item.id;phoneValue(contactSide).value=phone;refresh();$('contactDialog').close();status('연락처를 저장했습니다.');
+};
+document.querySelectorAll('[data-contact-remove]').forEach(button=>button.onclick=()=>{
+ const selected=$(button.dataset.contactRemove+'Contact').value,item=contacts.find(x=>x.id===selected);
+ if(!item){status('삭제할 연락처를 선택해 주세요.');return;}
+ if(!confirm('저장한 연락처 ‘'+item.label+'’를 삭제할까요?'))return;
+ const next=contacts.filter(x=>x.id!==selected);if(!write(CONTACTS,next))return;
+ contacts=next;renderContacts();status('연락처를 삭제했습니다.');
+});
+$('vendorPhone').addEventListener('input',()=>refresh());
+function applyRecord(item,asNew){
+ if(JSON.stringify(values())!==savedSnapshot&&!confirm('현재 내용을 저장한 탁송 신청서로 바꿀까요? 저장하지 않은 변경 내용은 사라집니다.'))return;
+ form.reset();
+ for(const input of form.elements)if(input.name&&typeof item.data[input.name]==='string')input.value=item.data[input.name];
+ activeRecordId=asNew?null:item.id;refresh();savedSnapshot=JSON.stringify(values());
+ for(const side of ['origin','destination'])$(side+'Preset').value='';
+ for(const side of ['origin','destination','vendor'])$(side+'Contact').value='';
+ renderRecords();status(asNew?'새 신청서로 복사했습니다. 저장하면 목록에 새로 추가됩니다.':'탁송 신청서를 불러왔습니다.');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function recordButton(label,handler){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=handler;return b;}
+function renderRecords(){
+ $('recordCount').textContent=records.length;
+ $('editingRecord').textContent=activeRecordId?'저장된 신청서를 수정 중입니다. 저장하면 같은 목록에 반영됩니다.':'새 신청서 작성 중';
+ const needle=$('recordSearch').value.trim().toLowerCase(),list=$('recordList');list.replaceChildren();
+ const visible=records.filter(r=>[r.data.car,r.data.number,r.data.originAddress,r.data.destinationAddress].join(' ').toLowerCase().includes(needle));
+ for(const item of visible){
+  const row=document.createElement('article');row.className='record-row';
+  const title=document.createElement('strong');title.textContent=[item.data.car,item.data.number].filter(Boolean).join(' ')||'차량정보 미기재';
+  const route=document.createElement('p');route.textContent=(item.data.originAddress||'출발지 미기재')+' → '+(item.data.destinationAddress||'도착지 미기재');
+  const date=document.createElement('p');date.textContent='희망 일정: '+([item.data.date,item.data.time].filter(Boolean).join(' ')||'미기재')+' · 저장 '+(item.updatedAt?new Date(item.updatedAt).toLocaleString('ko-KR'):'');
+  const actions=document.createElement('div');actions.className='record-actions';
+  actions.append(recordButton('불러오기',()=>applyRecord(item,false)),recordButton('새 건으로 복사',()=>applyRecord(item,true)),recordButton('삭제',()=>{
+   if(!confirm('이 탁송 신청서를 목록에서 삭제할까요?'))return;
+   const next=records.filter(r=>r.id!==item.id);if(!write(RECORDS,next))return;
+   records=next;if(activeRecordId===item.id)activeRecordId=null;renderRecords();status('목록에서 삭제했습니다. 현재 입력 내용은 유지됩니다.');
+  }));
+  row.append(title,route,date,actions);list.append(row);
+ }
+ if(!visible.length){const empty=document.createElement('p');empty.className='hint';empty.textContent=records.length?'검색 결과가 없습니다.':'저장한 탁송 신청서가 없습니다.';list.append(empty);}
+}
+$('saveRecord').onclick=()=>{
+ const data=values();
+ if(!data.car.trim()&&!data.number.trim()){status('차종이나 차량번호를 입력한 뒤 저장해 주세요.');return;}
+ const item={id:activeRecordId||crypto.randomUUID(),data,updatedAt:new Date().toISOString()};
+ const next=[item,...records.filter(r=>r.id!==item.id)];
+ if(!write(RECORDS,next))return;
+ records=next;activeRecordId=item.id;savedSnapshot=JSON.stringify(data);renderRecords();status('탁송목록에 저장했습니다.');
+};
+$('recordSearch').addEventListener('input',renderRecords);renderRecords();
+window.transportShareFailed=message=>status(message||'공유 앱을 열지 못했습니다. 문구 복사를 사용해 주세요.');
+$('sms').onclick=()=>{
+ const text=buildMessage(values()),phone=$('vendorPhone').value.replace(/[^+0-9]/g,'');
+ if(window.AndroidTransport&&typeof AndroidTransport.share==='function'){AndroidTransport.share('sms',text,phone);return;}
+ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+  const sep=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'&':'?';
+  window.location.href='sms:'+phone+sep+'body='+encodeURIComponent(text);
+ }else{status('PC에서는 복사한 문구를 문자 앱에 붙여넣어 주세요.');manualCopy(text);}
+};
+$('kakao').onclick=async()=>{
+ const text=buildMessage(values());
+ if(window.AndroidTransport&&typeof AndroidTransport.share==='function'){AndroidTransport.share('kakao',text,'');return;}
+ if(typeof navigator.share==='function'){
+  try{await navigator.share({title:'탁송의뢰',text});return;}catch(error){if(error.name==='AbortError')return;}
+ }
+ await copy();
+ status('문구를 복사해 카카오톡에 붙여넣어 주세요. 앱에서 바로 열려면 최신 APK로 업데이트해 주세요.');
+};

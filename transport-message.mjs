@@ -2,7 +2,7 @@ export function buildMessage(d) {
  const clean=k=>String(d[k]||'').trim();
  const vehicle=[clean('car'),clean('number')].filter(Boolean).join(' ');
  const location=p=>[clean(p+'Address'),clean(p+'Detail')].filter(Boolean).join('\n');
- const contact=(p,label)=>[clean(p+'Name'),clean(p+'Phone')].filter(Boolean).join(' ')||'미기재';
+ const contact=p=>clean(p+'Phone')||'미기재';
  const lines=['★탁송의뢰★','','차량: '+(vehicle||'미기재')];
  if(clean('transmission'))lines.push('미션: '+clean('transmission'));
  const schedule=[clean('date'),clean('time')].filter(Boolean).join(' ');
