@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b30"><title>업무요청(사무실) · 딜러메이트</title><link rel="icon" href="favicon.ico?v=dm1"><link rel="stylesheet" href="transport.css?v=2"><script>try{if(localStorage.getItem('calculatorTheme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script><script type="module" src="office-request.mjs"></script></head>
+<body><main class="app"><header><a class="button" href="work-support.html">‹ 업무지원</a><div><span class="eyebrow">DEALER MATE</span><h1>업무요청(사무실)</h1></div><button type="button" id="reset">새로 작성</button></header>
+<div class="intro"><strong>사무실에 전달할 요청을 한 번에 정리하세요.</strong><p>작성 내용과 저장한 요청은 이 기기에 보관됩니다.</p></div>
+<div class="workspace"><form id="officeForm">
+<section><h2><span>01</span> 요청 내용</h2><label>요청내용<textarea name="request" rows="3" maxlength="2000" placeholder="예: 헤이딜러 수수료"></textarea></label><label>차량번호 · 선택<input name="carNumber" maxlength="30" placeholder="예: 123가4567"></label></section>
+<section><h2><span>02</span> 입금 정보</h2><label>입금 금액 · 원<input name="amount" inputmode="numeric" maxlength="20" placeholder="예: 185,000"></label><label>은행명<select name="bank"><option value="">은행 선택</option>
+<optgroup label="주요 은행"><option>KB국민은행</option><option>신한은행</option><option>우리은행</option><option>하나은행</option><option>NH농협은행</option><option>IBK기업은행</option><option>SC제일은행</option><option>한국씨티은행</option><option>Sh수협은행</option><option>KDB산업은행</option><option>iM뱅크</option></optgroup>
+<optgroup label="인터넷은행"><option>카카오뱅크</option><option>케이뱅크</option><option>토스뱅크</option></optgroup>
+<optgroup label="지역은행"><option>BNK부산은행</option><option>BNK경남은행</option><option>광주은행</option><option>전북은행</option><option>제주은행</option></optgroup>
+<optgroup label="기타 금융기관"><option>지역농·축협</option><option>수협중앙회</option><option>우체국</option><option>새마을금고</option><option>신협</option><option>산림조합</option><option>저축은행</option></optgroup>
+<option value="직접입력">기타 (직접입력)</option></select></label><label id="customBankField" hidden>은행명 직접입력<input name="customBank" maxlength="80"></label><label>입금 계좌<input name="account" inputmode="text" maxlength="100" placeholder="계좌번호 입력"></label><label>예금주<input name="holder" maxlength="120" placeholder="예금주 입력"></label></section>
+<section><h2><span>03</span> 추가 메모 · 선택</h2><label>추가 전달사항<textarea name="memo" rows="3" maxlength="2000" placeholder="입금 기한이나 전달할 내용을 입력해 주세요."></textarea></label></section>
+</form><aside><section class="preview"><div class="preview-head"><div><span class="eyebrow">MESSAGE PREVIEW</span><h2>보낼 내용</h2></div><span class="badge">자동 정리</span></div><pre id="preview"></pre><p class="hint">금액·계좌번호·예금주를 확인한 뒤 전달해 주세요.</p></section></aside></div>
+<section><div class="records-heading"><h2>저장한 업무요청 <span id="recordCount">0</span></h2><button class="primary" id="save" type="button">현재 요청 저장</button></div><p class="hint" id="editing"></p><label>목록 검색<input id="search" type="search" placeholder="요청내용 또는 차량번호"></label><div id="records"></div></section>
+<footer><button id="copy" type="button">문구 복사</button><button id="share" class="primary" type="button">공유하기</button></footer><p id="status" role="status" aria-live="polite"></p></main>
+<dialog id="copyDialog"><div class="dialog-head"><strong>문구 복사</strong><form method="dialog"><button>닫기</button></form></div><p>아래 문구를 전체 선택해서 복사해 주세요.</p><textarea id="manualCopy" readonly rows="15"></textarea></dialog></body></html>
