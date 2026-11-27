@@ -23,7 +23,7 @@ export function buildOfficeMessage(data) {
 export function buildSaleMessage(data) {
  const v=k=>String(data[k]||'').trim();
  const money=k=>{const n=formatAmount(v(k));return n?n+'원':'';};
- const vehicle=[v('saleVehicle'),v('carNumber')].filter(Boolean).join(' ');
+ const vehicle=withVehicleNumber(v('saleVehicle'),v('carNumber'));
  const receipt=[v('saleReceipt')==='직접입력'?'':v('saleReceipt'),v('saleReceipt')==='미발행'?'':v('saleReceiptDetail')].filter(Boolean).join(' / ');
  const items=[
  ['0.차량정보',vehicle],
@@ -37,4 +37,16 @@ export function buildSaleMessage(data) {
  ['8.특이사항',v('saleNotes')]
  ];
  return ['★매도정보★',...items.map(([label,value])=>label+'\n→'+value)].join('\n\n');
+}
+
+export function withVehicleNumber(text,number,previous='') {
+ let detail=String(text||'').trim();
+ const current=String(number||'').replace(/\s/g,'');
+ for(const candidate of new Set([previous,current])){
+  const raw=String(candidate||'').replace(/\s/g,'');
+  if(!raw)continue;
+  const pattern=[...raw].map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*');
+  detail=detail.replace(new RegExp('(^|[\\s()/·,])'+pattern+'(?=$|[\\s()/·,])','g'),'$1').trim();
+ }
+ return [current,detail].filter(Boolean).join('\n');
 }

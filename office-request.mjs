@@ -1,14 +1,20 @@
-import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=4';
-import {createVehiclePicker} from './office-vehicles.mjs?v=1';
+import {buildOfficeMessage,formatAmount,officeRequestTitle,withVehicleNumber} from './office-message.mjs?v=5';
+import {createVehiclePicker} from './office-vehicles.mjs?v=2';
 const $=id=>document.getElementById(id),form=$('officeForm');
 const DRAFT='dealermateOfficeRequestDraftV1',RECORDS='dealermateOfficeRequestsV1';
-let activeId=null,timer,vehiclePicker;
+let activeId=null,timer,vehiclePicker,managedSaleNumber='';
 function status(s){$('status').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',6000);}
 function read(k,fallback){try{return JSON.parse(localStorage.getItem(k)||'null')??fallback;}catch{return fallback;}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{status('저장하지 못했습니다. 문구를 복사해 보관해 주세요.');return false;}}
 function values(){return Object.fromEntries(new FormData(form));}
 function refresh(save=true){
  const sale=form.elements.requestType.value==='매도차량정보';
+ if(sale){
+  const field=form.elements.saleVehicle;
+  const next=withVehicleNumber(field.value,form.elements.carNumber.value,managedSaleNumber);
+  if(field.value!==next)field.value=next;
+  managedSaleNumber=form.elements.carNumber.value;
+ }
  $('saleSection').hidden=!sale;
  $('paymentSection').hidden=sale;
  $('memoSection').hidden=sale;
@@ -19,13 +25,13 @@ function refresh(save=true){
  if(vehiclePicker)vehiclePicker.sync();
  if(save)write(DRAFT,values());
 }
-function apply(data){if(data.requestType==='매도차량정보'&&typeof data.saleVehicle!=='string')data={...data,saleVehicle:String(data.request||'')};form.reset();for(const e of form.elements)if(e.name&&typeof data[e.name]==='string')e.value=data[e.name];for(const key of ['amount','salePrice','saleTransferCost'])form.elements[key].value=formatAmount(form.elements[key].value);if(vehiclePicker)vehiclePicker.sync(true);refresh(false);}
+function apply(data){if(data.requestType==='매도차량정보'&&typeof data.saleVehicle!=='string')data={...data,saleVehicle:String(data.request||'')};form.reset();for(const e of form.elements)if(e.name&&typeof data[e.name]==='string')e.value=data[e.name];for(const key of ['amount','salePrice','saleTransferCost'])form.elements[key].value=formatAmount(form.elements[key].value);managedSaleNumber=form.elements.carNumber.value;if(vehiclePicker)vehiclePicker.sync(true);refresh(false);}
 apply(read(DRAFT,{}));let snapshot=JSON.stringify(values());
 const raw=read(RECORDS,[]);let records=Array.isArray(raw)?raw.filter(x=>x&&typeof x.id==='string'&&x.data&&typeof x.data==='object'):[];
 form.onsubmit=e=>e.preventDefault();
 form.addEventListener('input',e=>{if(['amount','salePrice','saleTransferCost'].includes(e.target.name))e.target.value=formatAmount(e.target.value);refresh();});
 form.addEventListener('change',()=>refresh());
-$('reset').onclick=()=>{if(!confirm('작성 중인 요청을 비울까요? 저장한 업무요청은 유지됩니다.'))return;activeId=null;form.reset();if(vehiclePicker)vehiclePicker.sync(true);refresh();snapshot=JSON.stringify(values());render();};
+$('reset').onclick=()=>{if(!confirm('작성 중인 요청을 비울까요? 저장한 업무요청은 유지됩니다.'))return;activeId=null;managedSaleNumber='';form.reset();if(vehiclePicker)vehiclePicker.sync(true);refresh();snapshot=JSON.stringify(values());render();};
 $('save').onclick=()=>{
  const data=values();if(!data.requestType&&!data.request.trim()){status('업무를 선택하거나 요청내용을 입력해 주세요.');form.elements.requestType.focus();return;}
  if(data.requestType==='기타요청'&&!data.request.trim()){status('기타 요청내용을 입력해 주세요.');form.elements.request.focus();return;}

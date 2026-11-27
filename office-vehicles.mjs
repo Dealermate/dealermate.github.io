@@ -11,7 +11,7 @@ export function inventoryChoices(records){
   const old=map.get(number);
   if(!old||Number(record.updatedAt||0)>=Number(old.updatedAt||0))map.set(number,{...record,carNo:number});
  }
- return [...map.values()].sort((a,b)=>a.carNo.localeCompare(b.carNo,'ko'));
+ return [...map.values()].filter(r=>r.type==='소매'&&r.status==='판매중').sort((a,b)=>a.carNo.localeCompare(b.carNo,'ko'));
 }
 function localInventory(){
  try{const value=JSON.parse(localStorage.getItem(INVENTORY)||'[]');return Array.isArray(value)?value:[];}catch{return [];}
@@ -34,7 +34,7 @@ export async function cloudInventory(c,userId){
  const records=[];
  for(let offset=0;;offset+=1000){
   const {data,error}=await c.from('inventory_records')
-   .select('id,carNo:record->>carNo,carName:record->>carName,status:record->>status,updatedAt:record->>updatedAt,updated_at')
+   .select('id,carNo:record->>carNo,carName:record->>carName,type:record->>type,status:record->>status,updatedAt:record->>updatedAt,updated_at')
    .eq('user_id',userId).order('id').range(offset,offset+999);
   if(error)throw error;
   for(const row of data||[])records.push({...row,updatedAt:Number(row.updatedAt)||Date.parse(row.updated_at)||0});
@@ -87,7 +87,7 @@ export function createVehiclePicker({form,onChange}){
     if(!old||Number(record.updatedAt||0)>=Number(old.updatedAt||0))merged.set(String(record.id),record);
    }
    render([...local.filter(r=>r&&r.id==null),...merged.values()]);
-   hint.textContent=options.length?'매입관리 차량 '+options.length+'대 · 목록에 없으면 직접입력을 선택해 주세요.':'등록된 차량번호가 없습니다. 직접입력을 선택해 주세요.';
+   hint.textContent=options.length?'소매 판매중 차량 '+options.length+'대 · 목록에 없으면 직접입력을 선택해 주세요.':'소매 판매중 차량이 없습니다. 직접입력을 선택해 주세요.';
   }catch{
    if(id===generation)hint.textContent='계정 차량을 불러오지 못했습니다. 기기 목록에서 선택하거나 직접입력해 주세요.';
   }finally{if(id===generation)button.disabled=false;}
