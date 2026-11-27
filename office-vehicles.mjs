@@ -49,10 +49,15 @@ export function createVehiclePicker({form,onChange}){
  function sync(force=false){
   const value=plate(input.value);
   if(force)direct=!!value&&!options.some(x=>x.carNo===value);
-  if(direct){select.value='__direct__';directField.hidden=false;return;}
+  if(direct){select.value='__direct__';directField.hidden=false;syncSaleDirect(true);return;}
   const known=options.some(x=>x.carNo===value);
   select.value=known?value:value?'__direct__':'';
   directField.hidden=!value||known;
+  syncSaleDirect(!!value&&!known);
+ }
+ function syncSaleDirect(isDirect){
+  const field=document.getElementById('saleVehicleDirectField');
+  if(field)field.hidden=form.elements.requestType.value!=='매도차량정보'||!isDirect;
  }
  function render(records){
   options=inventoryChoices(records);
@@ -66,8 +71,13 @@ export function createVehiclePicker({form,onChange}){
  function applySelection(){
   const selected=select.value;
   direct=selected==='__direct__';
-  if(direct){input.value='';sync();input.focus();}
-  else{input.value=selected;sync();}
+  if(direct){input.value='';form.elements.saleVehicle.value='';sync();input.focus();}
+  else{
+   input.value=selected;
+   const row=options.find(row=>row.carNo===selected);
+   form.elements.saleVehicle.value=row?[row.carName,row.carNo].filter(Boolean).join(' '):'';
+   sync();
+  }
   onChange();
  }
  // Native selects emit input before change. Apply the new value at the target
