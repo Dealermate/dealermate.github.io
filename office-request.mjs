@@ -1,4 +1,4 @@
-import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=2';
+import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=3';
 const $=id=>document.getElementById(id),form=$('officeForm');
 const DRAFT='dealermateOfficeRequestDraftV1',RECORDS='dealermateOfficeRequestsV1';
 let activeId=null,timer;
@@ -47,7 +47,7 @@ function manual(text){$('manualCopy').value=text;$('copyDialog').showModal();$('
 async function copy(){const text=buildOfficeMessage(values());try{await navigator.clipboard.writeText(text);status('복사했습니다. 사무실 대화창에 붙여넣어 주세요.');}catch{manual(text);}}
 $('copy').onclick=copy;
 $('share').onclick=async()=>{
- const text=buildOfficeMessage(values());if(typeof navigator.share==='function'){try{await navigator.share({title:'기타업무요청',text});return;}catch(e){if(e.name==='AbortError')return;}}
+ const text=buildOfficeMessage(values());if(typeof navigator.share==='function'){try{await navigator.share({title:'업무요청',text});return;}catch(e){if(e.name==='AbortError')return;}}
  await copy();
 };
 window.addEventListener('storage',e=>{if(e.key==='calculatorTheme'||e.key===null){try{document.documentElement.dataset.theme=localStorage.getItem('calculatorTheme')==='dark'?'dark':'light';}catch{}}});
