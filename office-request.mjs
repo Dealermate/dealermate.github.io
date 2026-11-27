@@ -1,7 +1,8 @@
 import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=4';
+import {createVehiclePicker} from './office-vehicles.mjs?v=1';
 const $=id=>document.getElementById(id),form=$('officeForm');
 const DRAFT='dealermateOfficeRequestDraftV1',RECORDS='dealermateOfficeRequestsV1';
-let activeId=null,timer;
+let activeId=null,timer,vehiclePicker;
 function status(s){$('status').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',6000);}
 function read(k,fallback){try{return JSON.parse(localStorage.getItem(k)||'null')??fallback;}catch{return fallback;}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{status('저장하지 못했습니다. 문구를 복사해 보관해 주세요.');return false;}}
@@ -15,15 +16,16 @@ function refresh(save=true){
  $('customBankField').hidden=form.elements.bank.value!=='직접입력';
  $('saleReceiptDetailField').hidden=!sale || !['현금영수증','세금계산서','직접입력'].includes(form.elements.saleReceipt.value);
  $('preview').textContent=buildOfficeMessage(values());
+ if(vehiclePicker)vehiclePicker.sync();
  if(save)write(DRAFT,values());
 }
-function apply(data){if(data.requestType==='매도차량정보'&&typeof data.saleVehicle!=='string')data={...data,saleVehicle:String(data.request||'')};form.reset();for(const e of form.elements)if(e.name&&typeof data[e.name]==='string')e.value=data[e.name];for(const key of ['amount','salePrice','saleTransferCost'])form.elements[key].value=formatAmount(form.elements[key].value);refresh(false);}
+function apply(data){if(data.requestType==='매도차량정보'&&typeof data.saleVehicle!=='string')data={...data,saleVehicle:String(data.request||'')};form.reset();for(const e of form.elements)if(e.name&&typeof data[e.name]==='string')e.value=data[e.name];for(const key of ['amount','salePrice','saleTransferCost'])form.elements[key].value=formatAmount(form.elements[key].value);if(vehiclePicker)vehiclePicker.sync(true);refresh(false);}
 apply(read(DRAFT,{}));let snapshot=JSON.stringify(values());
 const raw=read(RECORDS,[]);let records=Array.isArray(raw)?raw.filter(x=>x&&typeof x.id==='string'&&x.data&&typeof x.data==='object'):[];
 form.onsubmit=e=>e.preventDefault();
 form.addEventListener('input',e=>{if(['amount','salePrice','saleTransferCost'].includes(e.target.name))e.target.value=formatAmount(e.target.value);refresh();});
 form.addEventListener('change',()=>refresh());
-$('reset').onclick=()=>{if(!confirm('작성 중인 요청을 비울까요? 저장한 업무요청은 유지됩니다.'))return;activeId=null;form.reset();refresh();snapshot=JSON.stringify(values());render();};
+$('reset').onclick=()=>{if(!confirm('작성 중인 요청을 비울까요? 저장한 업무요청은 유지됩니다.'))return;activeId=null;form.reset();if(vehiclePicker)vehiclePicker.sync(true);refresh();snapshot=JSON.stringify(values());render();};
 $('save').onclick=()=>{
  const data=values();if(!data.requestType&&!data.request.trim()){status('업무를 선택하거나 요청내용을 입력해 주세요.');form.elements.requestType.focus();return;}
  if(data.requestType==='기타요청'&&!data.request.trim()){status('기타 요청내용을 입력해 주세요.');form.elements.request.focus();return;}
@@ -61,3 +63,8 @@ $('share').onclick=async()=>{
  await copy();
 };
 window.addEventListener('storage',e=>{if(e.key==='calculatorTheme'||e.key===null){try{document.documentElement.dataset.theme=localStorage.getItem('calculatorTheme')==='dark'?'dark':'light';}catch{}}});
+
+vehiclePicker=createVehiclePicker({form,onChange:()=>refresh()});
+vehiclePicker.reload();
+window.addEventListener('storage',event=>{if(event.key==='dealerInventory_v1'||event.key===null)vehiclePicker.reload();});
+
