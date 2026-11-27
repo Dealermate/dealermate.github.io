@@ -63,12 +63,17 @@ export function createVehiclePicker({form,onChange}){
   }
   select.add(new Option('직접입력','__direct__'));sync();
  }
- select.onchange=()=>{
-  direct=select.value==='__direct__';
+ function applySelection(){
+  const selected=select.value;
+  direct=selected==='__direct__';
   if(direct){input.value='';sync();input.focus();}
-  else{input.value=select.value;sync();}
+  else{input.value=selected;sync();}
   onChange();
- };
+ }
+ // Native selects emit input before change. Apply the new value at the target
+ // before the form's input listener refreshes the picker from the hidden field.
+ select.addEventListener('input',applySelection);
+ select.addEventListener('change',applySelection);
  async function reload(){
   const id=++generation,local=localInventory();render(local);
   button.disabled=true;hint.textContent='기기 차량 '+options.length+'대 · 매입관리 계정 확인 중…';
