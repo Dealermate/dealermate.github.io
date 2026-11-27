@@ -1,4 +1,4 @@
-import {buildOfficeMessage,formatAmount} from './office-message.mjs';
+import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=2';
 const $=id=>document.getElementById(id),form=$('officeForm');
 const DRAFT='dealermateOfficeRequestDraftV1',RECORDS='dealermateOfficeRequestsV1';
 let activeId=null,timer;
@@ -15,7 +15,8 @@ form.addEventListener('input',e=>{if(e.target.name==='amount')e.target.value=for
 form.addEventListener('change',()=>refresh());
 $('reset').onclick=()=>{if(!confirm('작성 중인 요청을 비울까요? 저장한 업무요청은 유지됩니다.'))return;activeId=null;form.reset();refresh();snapshot=JSON.stringify(values());render();};
 $('save').onclick=()=>{
- const data=values();if(!data.request.trim()){status('요청내용을 입력해 주세요.');form.elements.request.focus();return;}
+ const data=values();if(!data.requestType&&!data.request.trim()){status('업무를 선택하거나 요청내용을 입력해 주세요.');form.elements.requestType.focus();return;}
+ if(data.requestType==='기타요청'&&!data.request.trim()){status('기타 요청내용을 입력해 주세요.');form.elements.request.focus();return;}
  const item={id:activeId||crypto.randomUUID(),data,updatedAt:new Date().toISOString()};
  const next=[item,...records.filter(x=>x.id!==item.id)];if(!write(RECORDS,next))return;
  records=next;activeId=item.id;snapshot=JSON.stringify(values());render();status('업무요청을 저장했습니다.');
@@ -23,10 +24,10 @@ $('save').onclick=()=>{
 function render(){
  $('recordCount').textContent=records.length;$('editing').textContent=activeId?'저장한 요청을 수정 중입니다. 저장하면 같은 요청에 반영됩니다.':'새 업무요청 작성 중';
  const list=$('records'),q=$('search').value.trim().toLowerCase();list.replaceChildren();
- const visible=records.filter(x=>[x.data.request,x.data.carNumber].join(' ').toLowerCase().includes(q));
+ const visible=records.filter(x=>[x.data.requestType,x.data.request,x.data.carNumber].join(' ').toLowerCase().includes(q));
  for(const item of visible){
   const row=document.createElement('article');row.className='record-row';
-  const title=document.createElement('strong');title.textContent=[item.data.request,item.data.carNumber?'('+item.data.carNumber+')':''].filter(Boolean).join(' ');
+  const title=document.createElement('strong');title.textContent=[officeRequestTitle(item.data),item.data.carNumber?'('+item.data.carNumber+')':''].filter(Boolean).join(' ');
   const summary=document.createElement('p');summary.textContent='총 '+(formatAmount(item.data.amount)||'미기재')+(formatAmount(item.data.amount)?'원':'')+' · '+(item.updatedAt?new Date(item.updatedAt).toLocaleString('ko-KR'):'');
   const actions=document.createElement('div');actions.className='record-actions';
   for(const [label,handler]of [['불러오기',()=>load(item,false)],['새 건으로 복사',()=>load(item,true)],['삭제',()=>{
