@@ -1,4 +1,4 @@
-import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=6';
+import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=7';
 import {createVehiclePicker} from './office-vehicles.mjs?v=5';
 const $=id=>document.getElementById(id),form=$('officeForm');
 const DRAFT='dealermateOfficeRequestDraftV1',RECORDS='dealermateOfficeRequestsV1';
@@ -17,7 +17,7 @@ function refresh(save=true){
  $('saleVehicleDirectField').hidden=!sale;
 
  $('saleSection').hidden=!sale;
- $('paymentSection').hidden=sale;
+ $('paymentSection').hidden=sale||form.elements.requestType.value==='기타요청';
  $('memoSection').hidden=sale;
  $('requestDetailField').hidden=sale;
  $('customBankField').hidden=form.elements.bank.value!=='직접입력';
@@ -47,7 +47,7 @@ function render(){
  for(const item of visible){
   const row=document.createElement('article');row.className='record-row';
   const title=document.createElement('strong');title.textContent=[item.data.requestType==='매도차량정보'?['매도차량정보',item.data.saleVehicle].filter(Boolean).join(' · '):officeRequestTitle(item.data),item.data.carNumber?'('+item.data.carNumber+')':''].filter(Boolean).join(' ');
-  const summary=document.createElement('p');summary.textContent=(item.data.requestType==='매도차량정보'?'판매가 ':'총 ')+(formatAmount(item.data.requestType==='매도차량정보'?item.data.salePrice:item.data.amount)||'미기재')+(formatAmount(item.data.requestType==='매도차량정보'?item.data.salePrice:item.data.amount)?'원':'')+' · '+(item.updatedAt?new Date(item.updatedAt).toLocaleString('ko-KR'):'');
+  const summary=document.createElement('p');summary.textContent=item.data.requestType==='기타요청'?(item.updatedAt?new Date(item.updatedAt).toLocaleString('ko-KR'):''):(item.data.requestType==='매도차량정보'?'판매가 ':'총 ')+(formatAmount(item.data.requestType==='매도차량정보'?item.data.salePrice:item.data.amount)||'미기재')+(formatAmount(item.data.requestType==='매도차량정보'?item.data.salePrice:item.data.amount)?'원':'')+' · '+(item.updatedAt?new Date(item.updatedAt).toLocaleString('ko-KR'):'');
   const actions=document.createElement('div');actions.className='record-actions';
   for(const [label,handler]of [['불러오기',()=>load(item,false)],['새 건으로 복사',()=>load(item,true)],['삭제',()=>{
    if(!confirm('이 업무요청을 목록에서 삭제할까요?'))return;const next=records.filter(x=>x.id!==item.id);if(!write(RECORDS,next))return;
