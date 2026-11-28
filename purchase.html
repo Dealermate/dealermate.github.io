@@ -317,6 +317,8 @@ body.purchase-exporting .sheet td{border-width:1px!important}
 .purchase-address-dialog::backdrop{background:#0008}
 .purchase-address-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px}
 .purchase-address-results{height:min(460px,calc(100dvh - 88px))}
+
+.actions>div:first-child{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.actions .btn{font-size:12px;line-height:1.4;padding:11px 7px;word-break:keep-all;min-width:0}@media(max-width:520px){.actions>div:first-child{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.app{padding-bottom:calc(160px + env(safe-area-inset-bottom))}.actions .btn{padding:10px 6px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -558,7 +560,7 @@ window.onRegistrationOcrResult=function(json){
 </div></div>
 </div>
 </div>
-<div class="actions" id="actions"><div><button class="btn secondary" onclick="openPurchaseRecords()">저장목록</button><button class="btn secondary" onclick="savePurchaseRecord()">저장</button><button class="btn primary" onclick="showTab('preview')">원본양식 미리보기</button></div><div id="purchaseCloudStatus" style="max-width:900px;margin:5px auto 0;font-size:10px;color:#758092;text-align:center">PC·앱 공용 저장 준비 중…</div></div>
+<div class="actions" id="actions"><div><button class="btn secondary" onclick="openPurchaseRecords()">저장목록</button><button class="btn secondary" onclick="savePurchaseRecord()">저장</button><button type="button" class="btn primary" id="purchaseInventoryOpen">매입관리에 등록</button><button class="btn primary" onclick="showTab('preview')">원본양식 미리보기</button></div><div id="purchaseCloudStatus" style="max-width:900px;margin:5px auto 0;font-size:10px;color:#758092;text-align:center">PC·앱 공용 저장 준비 중…</div></div>
 <div id="purchaseRecordsModal" hidden style="position:fixed;inset:0;background:#0008;z-index:100;align-items:center;justify-content:center;padding:18px">
  <div style="background:#fff;width:min(680px,100%);max-height:82vh;overflow:auto;border-radius:16px;padding:16px;color:#172033">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">저장된 매입품의서</b><button class="smallbtn" onclick="closePurchaseRecords()">닫기</button></div>
@@ -697,7 +699,7 @@ function setDefaults(){
   set('mortgageCount','없음'); set('businessStatus','없음');
   set('mortgageMethod','고객직접 납입'); set('etc','헤이딜러(셀프)'); set('etcDetail','저당, 고객직접 납입');
 }
-function newForm(){currentPurchaseRecordId=null;if(!confirm('현재 작성 내용을 비우고 새 품의서를 작성할까요?'))return;localStorage.removeItem(KEY);fields().forEach(e=>e.value='');document.querySelectorAll('[data-direct-for]').forEach(e=>{e.value='';e.style.display='none'});setDefaults();showTab('form')}
+function newForm(){if(!confirm('현재 작성 내용을 비우고 새 품의서를 작성할까요?'))return;currentPurchaseRecordId=null;localStorage.removeItem(KEY);fields().forEach(e=>e.value='');document.querySelectorAll('[data-direct-for]').forEach(e=>{e.value='';e.style.display='none'});setDefaults();showTab('form')}
 function autoLocation(){let s=document.querySelector('[data-k="saleType"]').value,l=document.querySelector('[data-k="location"]');l.value=s==='소매'?'오토허브':s==='경매'?'안성':'';saveForm()}
 function moneyInput(el){let n=el.value.replace(/\D/g,'');el.value=n?Number(n).toLocaleString('ko-KR'):'';document.querySelector('[data-k="purchasePriceKor"]').value=numberKor(n);saveForm()}
 function numberKor(v){let n=String(v||'').replace(/\D/g,'');if(!n)return '';let nums=['','일','이','삼','사','오','육','칠','팔','구'],small=['','십','백','천'],big=['','만','억','조','경'],out='',g=0;while(n.length){let ch=n.slice(-4);n=n.slice(0,-4);let p='';for(let i=0;i<ch.length;i++){let d=+ch[ch.length-1-i];if(d)p=nums[d]+small[i]+p}if(p)out=p+big[g]+out;g++}return out+'원';}
@@ -807,4 +809,18 @@ function fileStamp(){
   <div class="purchase-address-head"><strong id="purchaseAddressTitle">주소 검색</strong><form method="dialog"><button type="submit" class="smallbtn" aria-label="주소 검색 닫기">닫기</button></form></div>
   <div id="purchaseAddressResults" class="purchase-address-results"></div>
 </dialog>
-</body></html>
+<dialog id="purchaseInventoryDialog" style="width:min(520px,calc(100vw - 24px));max-height:88dvh;overflow:auto;border:1px solid #dfe4ea;border-radius:16px;padding:20px;color:#172033;background:#fff">
+<h2 style="font-size:18px;margin:0 0 14px">매입관리에 등록</h2>
+<p id="purchaseInventorySummary" style="white-space:pre-line;font-size:13px;line-height:1.8"></p>
+<div class="grid"><div class="field"><label for="purchaseInventoryType">소매 / 경매</label><select id="purchaseInventoryType"><option value="">선택해 주세요</option><option>소매</option><option>경매</option></select></div><div class="field"><label for="purchaseInventoryOrigin">국산 / 수입</label><select id="purchaseInventoryOrigin"><option value="">선택해 주세요</option><option>국산</option><option>수입</option></select></div></div>
+<p style="font-size:12px;line-height:1.6;color:#637187">품의서와 매입차량을 함께 저장합니다. 같은 차량이 있으면 갱신 여부를 확인합니다.</p>
+<p id="purchaseInventoryStatus" role="status" aria-live="polite" style="font-size:12px;white-space:pre-line"></p>
+<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" id="purchaseInventoryCancel" class="smallbtn">취소</button><button type="button" id="purchaseInventorySubmit" class="smallbtn" style="background:#315f91;color:white">확정 등록</button></div>
+</dialog><script type="module">
+import {createPurchaseInventoryRegistration} from './purchase-inventory.mjs?v=1';
+createPurchaseInventoryRegistration({
+ getClient:initPurchaseSupabase,getUser:getPurchaseCloudUser,getValues:vals,
+ getCurrentId:()=>currentPurchaseRecordId,setCurrentId:id=>{currentPurchaseRecordId=id;},
+ saveDraft:saveForm,setStatus:purchaseCloudStatus
+});
+</script></body></html>
