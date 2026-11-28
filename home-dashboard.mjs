@@ -16,7 +16,7 @@ export function inventorySummary(rows,now=new Date()){
  const unique=new Map();
  for(const row of rows||[])if(row&&row.id!=null)unique.set(String(row.id),row);
  const active=[...unique.values()].filter(r=>r.status==='판매중').map(r=>({...r,age:purchaseAge(r.buyDate,now)})).sort((a,b)=>(b.age??-1)-(a.age??-1)||String(a.carNo||'').localeCompare(String(b.carNo||''),'ko'));
- return {active,total:active.length,retail:active.filter(r=>r.type==='소매').length,auction:active.filter(r=>String(r.type||'').startsWith('경매')).length,long:active.filter(r=>r.age>90).length};
+ return {active,total:active.length,retail:active.filter(r=>r.type==='소매').length,auction:active.filter(r=>String(r.type||'').startsWith('경매')).length,long:active.filter(r=>r.type==='소매'&&r.age>90).length};
 }
 export function inspectionSummary(rows){
  const unique=new Map();
@@ -48,9 +48,19 @@ export function createHomeDashboard({getClient}){
    const link=document.createElement('a');link.href='inventory.html';link.className='dash-stock-row';
    const info=document.createElement('div');info.className='dash-stock-info';
    const name=document.createElement('strong');name.textContent=[row.carNo,row.carName].filter(Boolean).join(' · ')||'차량정보 미입력';
-   const detail=document.createElement('span');detail.textContent=(row.type||'구분 미입력')+' · 매입 '+(row.buyDate||'날짜 미입력');
-   const age=document.createElement('span');age.className='dash-days'+(row.age==null?' unknown':row.age>90?' long':'');
-   age.textContent=row.age==null?(row.buyDate?'매입일 확인':'매입일 미입력'):row.age.toLocaleString('ko-KR')+'일째';
+   const isAuction=String(row.type||'').startsWith('경매');
+   const count=Number(row.auctionCount);
+   const hasRound=Number.isInteger(count)&&count>0;
+   const detail=document.createElement('span');
+   detail.textContent=isAuction?(row.type||'경매'):(row.type||'구분 미입력')+' · 매입 '+(row.buyDate||'날짜 미입력');
+   const age=document.createElement('span');
+   if(isAuction){
+    age.className='dash-days'+(hasRound?'':' unknown');
+    age.textContent=hasRound?count.toLocaleString('ko-KR')+'회차':'회차 미입력';
+   }else{
+    age.className='dash-days'+(row.age==null?' unknown':row.age>90?' long':'');
+    age.textContent=row.age==null?(row.buyDate?'매입일 확인':'매입일 미입력'):row.age.toLocaleString('ko-KR')+'일째';
+   }
    info.append(name,detail);link.append(info,age);list.append(link);
   }
  }
@@ -69,7 +79,7 @@ export function createHomeDashboard({getClient}){
   try{
    const c=getClient();if(!c)throw Error('client unavailable');
    const results=await Promise.allSettled([
-    fetchDashboardRows(c,'inventory_records','id,carNo:record->>carNo,carName:record->>carName,type:record->>type,status:record->>status,buyDate:record->>buyDate',owner,signal),
+    fetchDashboardRows(c,'inventory_records','id,carNo:record->>carNo,carName:record->>carName,type:record->>type,status:record->>status,buyDate:record->>buyDate,auctionCount:record->>auctionCount',owner,signal),
     fetchDashboardRows(c,'inspection_records','id,kind:workspace->>kind',owner,signal)
    ]);
    if(id!==revision||owner!==userId)return;
