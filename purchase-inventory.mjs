@@ -52,7 +52,7 @@ export function createPurchaseInventoryRegistration({getClient,getUser,getValues
    if(error)throw error;
    if(data?.needs_confirmation){
     const oldPrice=Number(data.buyPrice||0).toLocaleString('ko-KR'),newPrice=Number(data.newBuyPrice||0).toLocaleString('ko-KR');
-    if(!confirm((data.carNo||'같은 차량')+'가 이미 매입관리에 있습니다.\n매입금액 '+oldPrice+'원 → '+newPrice+'원\n품의서의 차량정보·매입일·금액과 선택한 구분으로 갱신할까요?\n수리비·판매금액 등 별도 입력은 유지됩니다.')){message.textContent='갱신을 취소했습니다.';return;}
+    if(!confirm('이미 등록된 차량번호입니다.\n차량번호: '+(data.carNo||'번호 확인')+'\n\n매입금액 '+oldPrice+'원 → '+newPrice+'원\n품의서의 차량정보·매입일·금액과 선택한 구분으로 갱신할까요?\n수리비·판매금액 등 별도 입력은 유지됩니다.')){message.textContent='갱신을 취소했습니다.';return;}
     if(fingerprint(snapshot)!==fingerprint(getValues()))throw Error('품의서 내용이 변경되었습니다. 다시 등록해 주세요.');
     const current=await getUser();if(current?.id!==owner)throw Error('로그인 계정이 변경되었습니다.');
     ({data,error}=await c.rpc('register_purchase_inventory',{...args,p_confirm_update:true,p_expected_id:data.id,p_expected_updated_at:data.updated_at}));

@@ -817,7 +817,7 @@ function fileStamp(){
 <p id="purchaseInventoryStatus" role="status" aria-live="polite" style="font-size:12px;white-space:pre-line"></p>
 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" id="purchaseInventoryCancel" class="smallbtn">취소</button><button type="button" id="purchaseInventorySubmit" class="smallbtn" style="background:#315f91;color:white">확정 등록</button></div>
 </dialog><script type="module">
-import {createPurchaseInventoryRegistration} from './purchase-inventory.mjs?v=1';
+import {createPurchaseInventoryRegistration} from './purchase-inventory.mjs?v=2';
 createPurchaseInventoryRegistration({
  getClient:initPurchaseSupabase,getUser:getPurchaseCloudUser,getValues:vals,
  getCurrentId:()=>currentPurchaseRecordId,setCurrentId:id=>{currentPurchaseRecordId=id;},
