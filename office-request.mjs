@@ -65,9 +65,33 @@ $('search').oninput=render;render();
 function manual(text){$('manualCopy').value=text;$('copyDialog').showModal();$('manualCopy').focus();$('manualCopy').select();}
 async function copy(){const text=buildOfficeMessage(values());try{await navigator.clipboard.writeText(text);status('복사했습니다. 사무실 대화창에 붙여넣어 주세요.');}catch{manual(text);}}
 $('copy').onclick=copy;
-$('share').onclick=async()=>{
- const text=buildOfficeMessage(values());if(typeof navigator.share==='function'){try{await navigator.share({title:values().requestType==='매도차량정보'?'매도정보':'업무요청',text});return;}catch(e){if(e.name==='AbortError')return;}}
+window.transportShareFailed=message=>status(message||'공유 앱을 열지 못했습니다. 문구 복사를 사용해 주세요.');
+function nativeOfficeShare(target,text){
+ const bridge=window.AndroidTransport;
+ if(bridge&&typeof bridge.supportsOfficeRequests==='function'&&bridge.supportsOfficeRequests()){
+  bridge.share(target,text,'');return true;
+ }
+ return false;
+}
+$('sms').onclick=async()=>{
+ const text=buildOfficeMessage(values());
+ if(nativeOfficeShare('sms',text))return;
+ if(!window.AndroidTransport&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+  const sep=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'&':'?';
+  window.location.href='sms:'+sep+'body='+encodeURIComponent(text);return;
+ }
  await copy();
+ status(window.AndroidTransport?'앱에서 문자를 바로 열려면 APK 1.1.14로 업데이트해 주세요. 지금은 문구를 복사해서 보낼 수 있습니다.':'PC에서는 문구를 복사해 문자 앱에 붙여넣어 주세요.');
+};
+$('kakao').onclick=async()=>{
+ const text=buildOfficeMessage(values());
+ if(nativeOfficeShare('kakao',text))return;
+ if(typeof navigator.share==='function'){
+  try{await navigator.share({title:values().requestType==='매도차량정보'?'매도정보':'업무요청',text});return;}
+  catch(e){if(e.name==='AbortError')return;}
+ }
+ await copy();
+ status(window.AndroidTransport?'카카오톡을 바로 열려면 APK 1.1.14로 업데이트해 주세요. 지금은 문구를 복사해서 보낼 수 있습니다.':'문구를 복사해 카카오톡에 붙여넣어 주세요.');
 };
 window.addEventListener('storage',e=>{if(e.key==='calculatorTheme'||e.key===null){try{document.documentElement.dataset.theme=localStorage.getItem('calculatorTheme')==='dark'?'dark':'light';}catch{}}});
 
