@@ -2,7 +2,7 @@ const INVENTORY='dealerInventory_v1';
 const URL='https://crmeeegayzezeqhgkagx.supabase.co';
 const KEY='sb_publishable_6wpAz2ELkD2Eh2ircwzVGw_78QKns9C';
 const plate=value=>String(value||'').replace(/\s/g,'').trim();
-export function inventoryChoices(records){
+export function inventoryChoices(records,requestType=''){
  const map=new Map();
  for(const record of records){
   if(!record||typeof record!=='object')continue;
@@ -11,7 +11,7 @@ export function inventoryChoices(records){
   const old=map.get(number);
   if(!old||Number(record.updatedAt||0)>=Number(old.updatedAt||0))map.set(number,{...record,carNo:number});
  }
- return [...map.values()].filter(r=>r.type==='소매'&&r.status==='판매중').sort((a,b)=>a.carNo.localeCompare(b.carNo,'ko'));
+ return [...map.values()].filter(r=>r.status==='판매중'&&(r.type==='소매'||(requestType==='헤이딜러수수료'&&['경매','경매(오토마트)'].includes(r.type)))).sort((a,b)=>a.carNo.localeCompare(b.carNo,'ko'));
 }
 function localInventory(){
  try{const value=JSON.parse(localStorage.getItem(INVENTORY)||'[]');return Array.isArray(value)?value:[];}catch{return [];}
@@ -45,8 +45,10 @@ export async function cloudInventory(c,userId){
 export function createVehiclePicker({form,onChange}){
  const select=document.getElementById('carNumberSelect'),directField=document.getElementById('carNumberDirectField'),input=form.elements.carNumber;
  const hint=document.getElementById('vehicleLoadStatus'),button=document.getElementById('reloadVehicles');
- let options=[],direct=false,generation=0;
+ let options=[],direct=false,generation=0,allRecords=[],renderedCategory=null;
+ const scopeLabel=()=>form.elements.requestType.value==='헤이딜러수수료'?'소매·경매 판매중 차량':'소매 판매중 차량';
  function sync(force=false){
+  if(renderedCategory!==form.elements.requestType.value)render(allRecords);
   const value=plate(input.value);
   if(force)direct=!!value&&!options.some(x=>x.carNo===value);
   if(direct){select.value='__direct__';directField.hidden=false;syncSaleDirect(true);return;}
@@ -60,13 +62,16 @@ export function createVehiclePicker({form,onChange}){
   if(field)field.hidden=form.elements.requestType.value!=='매도차량정보'||!isDirect;
  }
  function render(records){
-  options=inventoryChoices(records);
+  allRecords=records;
+  renderedCategory=form.elements.requestType.value;
+  options=inventoryChoices(records,renderedCategory);
   select.replaceChildren(new Option('차량번호 선택',''));
   for(const row of options){
    const label=[row.carNo,row.carName,row.status].filter(Boolean).join(' · ');
    select.add(new Option(label,row.carNo));
   }
   select.add(new Option('직접입력','__direct__'));sync();
+  hint.textContent=scopeLabel()+' '+options.length+'대 · 목록에 없으면 직접입력을 선택해 주세요.';
  }
  function applySelection(){
   const selected=select.value;
@@ -102,7 +107,7 @@ export function createVehiclePicker({form,onChange}){
     if(!old||Number(record.updatedAt||0)>=Number(old.updatedAt||0))merged.set(String(record.id),record);
    }
    render([...local.filter(r=>r&&r.id==null),...merged.values()]);
-   hint.textContent=options.length?'소매 판매중 차량 '+options.length+'대 · 목록에 없으면 직접입력을 선택해 주세요.':'소매 판매중 차량이 없습니다. 직접입력을 선택해 주세요.';
+   hint.textContent=options.length?scopeLabel()+' '+options.length+'대 · 목록에 없으면 직접입력을 선택해 주세요.':scopeLabel()+'이 없습니다. 직접입력을 선택해 주세요.';
   }catch{
    if(id===generation)hint.textContent='계정 차량을 불러오지 못했습니다. 기기 목록에서 선택하거나 직접입력해 주세요.';
   }finally{if(id===generation)button.disabled=false;}
