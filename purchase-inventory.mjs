@@ -16,14 +16,14 @@ export function cacheInventoryRecord(storage,record){
  const next=rows.filter(row=>row&&String(row.id)!==String(record.id));next.push(record);
  storage.setItem('dealerInventory_v1',JSON.stringify(next));
 }
-export function createPurchaseInventoryRegistration({getClient,getUser,getValues,getCurrentId,setCurrentId,saveDraft,setStatus}){
+export function createPurchaseInventoryRegistration({getClient,getUser,getValues,getCurrentId,setCurrentId,saveDraft,setStatus,saveDocuments}){
  const $=id=>document.getElementById(id),open=$('purchaseInventoryOpen'),dialog=$('purchaseInventoryDialog'),submit=$('purchaseInventorySubmit'),cancel=$('purchaseInventoryCancel'),message=$('purchaseInventoryStatus');
  let busy=false,snapshot=null,sourceId=null,owner=null;
  const fingerprint=value=>JSON.stringify(value);
  function controls(value){busy=value;submit.disabled=value;open.disabled=value;cancel.disabled=value;}
  function errorText(error){return error?.message||'등록하지 못했습니다. 잠시 후 다시 시도해 주세요.';}
  open.onclick=async()=>{
-  if(busy)return;message.textContent='';controls(true);
+  if(busy||window.purchaseCloudBusy||window.purchaseExportBusy||window.purchaseDocuments&&!window.purchaseDocuments.ready())return;message.textContent='';controls(true);
   try{
    const values=getValues(),summary=validatePurchaseInventory(values),user=await getUser();
    if(!user)throw Error('홈에서 로그인한 뒤 등록해 주세요.');
@@ -39,7 +39,8 @@ export function createPurchaseInventoryRegistration({getClient,getUser,getValues
  cancel.onclick=()=>{if(!busy)dialog.close();};
  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  submit.onclick=async()=>{
-  if(busy||!snapshot)return;
+  if(busy||!snapshot||window.purchaseCloudBusy||window.purchaseDocuments&&!window.purchaseDocuments.ready())return;
+  window.setPurchaseCloudBusy?.(true);
   controls(true);message.textContent='등록 중…';
   try{
    if(fingerprint(snapshot)!==fingerprint(getValues()))throw Error('품의서 내용이 변경되었습니다. 취소 후 다시 등록해 주세요.');
@@ -60,6 +61,9 @@ export function createPurchaseInventoryRegistration({getClient,getUser,getValues
    }
    if(!data?.record||!data?.purchase_id)throw Error('등록 결과를 확인하지 못했습니다. 같은 버튼으로 다시 확인해 주세요.');
    const userAfter=await getUser();if(userAfter?.id!==owner)throw Error('계정이 변경되었습니다. 원래 계정으로 등록 결과를 확인해 주세요.');
+   let documentWarning='';
+   if(saveDocuments){try{await saveDocuments(c,userAfter,data.purchase_id);}catch(error){documentWarning=' 서류 사진은 저장하지 못했습니다. 품의서의 저장 버튼으로 다시 저장해 주세요.';}}
+   const finalUser=await getUser();if(finalUser?.id!==owner)throw Error('계정이 변경되었습니다. 원래 계정으로 저장목록을 확인해 주세요.');
    let cached=true;
    if(fingerprint(snapshot)===fingerprint(getValues())){
     setCurrentId(data.purchase_id);
@@ -68,12 +72,12 @@ export function createPurchaseInventoryRegistration({getClient,getUser,getValues
    }
    try{cacheInventoryRecord(localStorage,data.record);}catch{cached=false;}
    const result=data.updated?'매입관리 차량을 갱신했습니다.':'매입관리에 판매중 차량으로 등록했습니다.';
-   message.replaceChildren(document.createTextNode(result+(cached?'':' 기기 저장공간이 부족하지만 계정에는 저장되었습니다.')));
+   message.replaceChildren(document.createTextNode(result+documentWarning+(cached?'':' 기기 저장공간이 부족하지만 계정에는 저장되었습니다.')));
    const link=document.createElement('a');link.href='inventory.html';link.className='smallbtn';link.textContent='매입관리 열기';link.style.cssText='display:block;text-align:center;margin-top:12px';message.append(link);
-   setStatus(result+' · '+data.record.carNo);snapshot={...getValues()};
+   setStatus(result+documentWarning+' · '+data.record.carNo);snapshot={...getValues()};
    submit.hidden=true;
   }catch(error){message.textContent=errorText(error);setStatus('매입관리 등록 실패 · '+errorText(error));}
-  finally{controls(false);}
+  finally{controls(false);window.setPurchaseCloudBusy?.(false);}
  };
  dialog.addEventListener('close',()=>{submit.hidden=false;snapshot=null;});
  return{open:()=>open.click()};

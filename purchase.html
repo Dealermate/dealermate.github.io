@@ -459,7 +459,7 @@ window.onRegistrationOcrResult=function(json){
 <div class="tabs"><button class="tab on" id="tabForm" onclick="showTab('form')">입력</button><button class="tab" id="tabPreview" onclick="showTab('preview')">원본양식 미리보기</button></div>
 <div id="formView">
 <section class="section" id="purchaseAttachments"><h2>함께 보낼 서류 <span id="attachmentCount">0</span>장</h2>
-<p style="font-size:12px;color:var(--muted);line-height:1.6">인감증명서·기타서류를 사진으로 추가하세요. 공유 시 품의서와 함께 전달됩니다.<br>최대 10장 · 첨부 서류는 현재 화면에서만 유지되며 저장목록에는 저장되지 않습니다.</p>
+<p style="font-size:12px;color:var(--muted);line-height:1.6">인감증명서·기타서류를 사진으로 추가하세요. 공유 시 품의서와 함께 전달됩니다.<br>최대 10장 · 아래 ‘저장’을 누르면 서류도 함께 저장됩니다. 같은 계정으로 PC·앱에서 다시 불러올 수 있습니다.</p>
 <button type="button" class="smallbtn" id="addPurchaseDocuments">서류 사진 추가</button><input type="file" id="purchaseDocumentsInput" accept="image/*" multiple hidden>
 <p id="purchaseDocumentsStatus" role="status" style="font-size:12px"></p><div id="purchaseDocumentsList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px"></div>
 </section>
@@ -573,7 +573,7 @@ window.onRegistrationOcrResult=function(json){
   <div id="purchaseRecordsList"></div>
  </div>
 </div>
-<script src="purchase-documents.js?v=1"></script>
+<script src="purchase-documents.js?v=2"></script>
 <script>
 const KEY='dealerPurchaseDraft_v2';
 
@@ -600,24 +600,46 @@ function applyPurchaseWorkspace(w){
  fields().forEach(e=>{if(w[e.dataset.k]!=null)setStoredValue(e,w[e.dataset.k])});
  saveForm();
 }
+function setPurchaseCloudBusy(value){
+ window.purchaseCloudBusy=value;
+ document.getElementById('formView').inert=value;
+ document.getElementById('actions').inert=value;
+}
 async function savePurchaseRecord(){
- saveForm();
+ if(window.purchaseCloudBusy||window.purchaseExportBusy||!window.purchaseDocuments.ready())return;
+ let staged;setPurchaseCloudBusy(true);
  try{
+  saveForm();
+  const o=vals(),id=currentPurchaseRecordId||uuidPurchase();
   const user=await getPurchaseCloudUser();
-  if(!user){purchaseCloudStatus('감가계산기에서 같은 계정으로 로그인해주세요.');alert('먼저 감가계산기에서 Supabase 계정으로 로그인해주세요.');return}
-  const o=vals(), id=currentPurchaseRecordId||uuidPurchase();
-  const payload={id,user_id:user.id,car_no:(o.carNo||'').trim(),car_name:(o.carName||'').trim(),purchase_date:o.purchaseDate||null,purchase_price:o.purchasePrice||'',workspace:o,updated_at:new Date().toISOString()};
-  purchaseCloudStatus('저장 중…');
-  const {data,error}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).upsert(payload,{onConflict:'id'}).select().single();
-  if(error)throw error;
-  currentPurchaseRecordId=data.id;
-  purchaseCloudStatus('저장 완료 · '+(o.carNo||o.carName||'매입품의서'));
-  alert('매입품의서를 저장했습니다.');
- }catch(error){console.error(error);purchaseCloudStatus('저장 동기화 실패 · 이 기기에는 저장됨');alert('저장 중 오류가 발생했습니다.\n'+(error?.message||''))}
+  if(!user)throw Error('홈에서 같은 계정으로 로그인해 주세요.');
+  staged=await window.purchaseDocuments.stage(purchaseSupabase,user,id);
+  const payload={id,user_id:user.id,car_no:(o.carNo||'').trim(),car_name:(o.carName||'').trim(),purchase_date:o.purchaseDate||null,purchase_price:o.purchasePrice||'',workspace:o,document_photos:staged.manifest,updated_at:new Date().toISOString()};
+  purchaseCloudStatus('품의서와 서류 저장 중…');
+  const {data,error}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).upsert(payload,{onConflict:'id'}).select('id').single();
+  if(error)throw error;if(!data?.id)throw Error('저장 결과를 확인하지 못했습니다.');
+  const current=await getPurchaseCloudUser();if(current?.id!==user.id)throw Error('계정이 변경되었습니다. 원래 계정으로 저장목록을 확인해 주세요.');
+  currentPurchaseRecordId=data.id;staged.commit();staged=null;
+  purchaseCloudStatus('품의서·서류 저장 완료 · '+(o.carNo||o.carName||'매입품의서'));
+  alert('매입품의서와 첨부 서류를 저장했습니다.');
+ }catch(error){
+  if(staged)staged.abort();
+  purchaseCloudStatus('저장 실패 · 첨부 사진은 화면에 유지됩니다.');
+  alert('저장 중 오류가 발생했습니다. 다시 저장해 주세요.\n'+(error?.message||''));
+ }finally{setPurchaseCloudBusy(false);}
+}
+async function savePurchaseDocumentsForInventory(client,user,id){
+ const staged=await window.purchaseDocuments.stage(client,user,id);
+ try{
+  const {error,data}=await client.from(PURCHASE_CLOUD_TABLE).update({document_photos:staged.manifest,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',user.id).select('id').single();
+  if(error)throw error;if(!data?.id)throw Error('서류 저장 결과를 확인하지 못했습니다.');
+  const current=await getPurchaseCloudUser();if(current?.id!==user.id)throw Error('로그인 계정이 변경되었습니다.');
+  staged.commit();
+ }catch(error){staged.abort();throw error;}
 }
 async function fetchPurchaseRecords(){
  const user=await getPurchaseCloudUser(); if(!user)return [];
- const {data,error}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).select('*').eq('user_id',user.id).order('updated_at',{ascending:false});
+ const {data,error}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).select('id,car_no,car_name,purchase_date,purchase_price,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false});
  if(error)throw error; purchaseRecordCache=data||[]; return purchaseRecordCache;
 }
 function escapePurchaseHtml(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
@@ -643,25 +665,35 @@ async function openPurchaseRecords(){
 function closePurchaseRecords(){const m=document.getElementById('purchaseRecordsModal');m.hidden=true;m.style.display='none'}
 async function loadPurchaseRecord(id){
  if(!window.purchaseDocuments.canLeave())return;
+ setPurchaseCloudBusy(true);
  try{
-  const user=await getPurchaseCloudUser(); if(!user)return;
+  const user=await getPurchaseCloudUser();if(!user)throw Error('홈에서 로그인해 주세요.');
   const {data,error}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).select('*').eq('id',id).eq('user_id',user.id).single();if(error)throw error;
-  window.purchaseDocuments.clear();applyPurchaseWorkspace(data.workspace);currentPurchaseRecordId=data.id;closePurchaseRecords();showTab('form');purchaseCloudStatus('불러옴 · '+(data.car_no||data.car_name||'매입품의서'));
- }catch(e){console.error(e);alert('불러오지 못했습니다.\n'+(e?.message||''))}
+  await window.purchaseDocuments.restore(purchaseSupabase,user,data.id,data.document_photos||[]);
+  currentPurchaseRecordId=data.id;applyPurchaseWorkspace(data.workspace);
+  closePurchaseRecords();showTab('form');purchaseCloudStatus('불러옴 · '+(data.car_no||data.car_name||'매입품의서'));
+ }catch(e){alert('불러오지 못했습니다. 현재 작성 내용은 유지됩니다.\n'+(e?.message||''));}
+ finally{setPurchaseCloudBusy(false);}
 }
 async function deletePurchaseRecord(id){
+ if(window.purchaseCloudBusy||window.purchaseExportBusy||!window.purchaseDocuments.ready())return;
  const r=purchaseRecordCache.find(x=>x.id===id);if(!confirm((r?.car_no||r?.car_name||'이 매입품의서')+' 기록을 삭제할까요?'))return;
+ setPurchaseCloudBusy(true);
  try{
   const user=await getPurchaseCloudUser();if(!user)return;
-  const {error}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).delete().eq('id',id).eq('user_id',user.id);if(error)throw error;
-  if(currentPurchaseRecordId===id)currentPurchaseRecordId=null;
+  const {error,data}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).delete().eq('id',id).eq('user_id',user.id).select('document_photos');if(error)throw error;
+  const paths=(data||[]).flatMap(row=>(row.document_photos||[]).map(photo=>photo.path)).filter(path=>typeof path==='string'&&path.startsWith(user.id+'/'+id+'/'));
+  await window.purchaseDocuments.removePaths(purchaseSupabase,user,paths);
+  if(currentPurchaseRecordId===id){currentPurchaseRecordId=null;window.purchaseDocuments.detach();}
   await fetchPurchaseRecords();renderPurchaseRecords();
  }catch(e){console.error(e);alert('삭제하지 못했습니다.\n'+(e?.message||''))}
+ finally{setPurchaseCloudBusy(false);}
 }
+let purchaseDocumentAuthId;
 async function initializePurchaseCloud(){
  const c=initPurchaseSupabase();if(!c){purchaseCloudStatus('공용 저장을 시작하지 못했습니다.');return}
  try{const u=await getPurchaseCloudUser();purchaseCloudStatus(u?'저장 연결됨':'감가계산기에서 로그인하면 PC·앱 저장목록을 공유합니다.')}catch(e){purchaseCloudStatus('저장 연결 확인 실패')}
- c.auth.onAuthStateChange((_e,session)=>{purchaseCloudUser=session?.user||null;purchaseCloudStatus(purchaseCloudUser?'저장 연결됨':'감가계산기에서 로그인하면 PC·앱 저장목록을 공유합니다.')});
+ c.auth.onAuthStateChange((_e,session)=>{const nextId=session?.user?.id||null;if(purchaseDocumentAuthId!==undefined&&purchaseDocumentAuthId!==nextId){currentPurchaseRecordId=null;window.purchaseDocuments.clear();}purchaseDocumentAuthId=nextId;window.purchaseDocuments.authChanged(nextId);purchaseCloudUser=session?.user||null;purchaseCloudStatus(purchaseCloudUser?'저장 연결됨':'감가계산기에서 로그인하면 PC·앱 저장목록을 공유합니다.')});
 }
 
 const fields=()=>[...document.querySelectorAll('[data-k]')];
@@ -706,7 +738,7 @@ function setDefaults(){
   set('mortgageCount','없음'); set('businessStatus','없음');
   set('mortgageMethod','고객직접 납입'); set('etc','헤이딜러(셀프)'); set('etcDetail','저당, 고객직접 납입');
 }
-function newForm(){if(!window.purchaseDocuments.ready()||window.purchaseExportBusy)return;if(!confirm('현재 작성 내용을 비우고 새 품의서를 작성할까요?'))return;window.purchaseDocuments.clear();currentPurchaseRecordId=null;localStorage.removeItem(KEY);fields().forEach(e=>e.value='');document.querySelectorAll('[data-direct-for]').forEach(e=>{e.value='';e.style.display='none'});setDefaults();showTab('form')}
+function newForm(){if(!window.purchaseDocuments.ready()||window.purchaseExportBusy||window.purchaseCloudBusy)return;if(!confirm('현재 작성 내용을 비우고 새 품의서를 작성할까요?'))return;window.purchaseDocuments.clear();currentPurchaseRecordId=null;localStorage.removeItem(KEY);fields().forEach(e=>e.value='');document.querySelectorAll('[data-direct-for]').forEach(e=>{e.value='';e.style.display='none'});setDefaults();showTab('form')}
 function autoLocation(){let s=document.querySelector('[data-k="saleType"]').value,l=document.querySelector('[data-k="location"]');l.value=s==='소매'?'오토허브':s==='경매'?'안성':'';saveForm()}
 function moneyInput(el){let n=el.value.replace(/\D/g,'');el.value=n?Number(n).toLocaleString('ko-KR'):'';document.querySelector('[data-k="purchasePriceKor"]').value=numberKor(n);saveForm()}
 function numberKor(v){let n=String(v||'').replace(/\D/g,'');if(!n)return '';let nums=['','일','이','삼','사','오','육','칠','팔','구'],small=['','십','백','천'],big=['','만','억','조','경'],out='',g=0;while(n.length){let ch=n.slice(-4);n=n.slice(0,-4);let p='';for(let i=0;i<ch.length;i++){let d=+ch[ch.length-1-i];if(d)p=nums[d]+small[i]+p}if(p)out=p+big[g]+out;g++}return out+'원';}
@@ -724,7 +756,7 @@ if(!__hadDraft)setDefaults();
 initializePurchaseCloud();
 
 async function exportPurchase(type){
-  if(window.purchaseExportBusy)return;
+  if(window.purchaseExportBusy||window.purchaseCloudBusy)return;
   if(!window.purchaseDocuments.ready())return;
   const attachments=window.purchaseDocuments.files();
   if(type==='share' && attachments.length && window.AndroidPurchase && typeof AndroidPurchase.sharePurchaseWithDocuments!=='function'){alert('서류를 함께 공유하려면 APK 1.1.15로 업데이트해 주세요.');return;}
@@ -836,10 +868,10 @@ function fileStamp(){
 <p id="purchaseInventoryStatus" role="status" aria-live="polite" style="font-size:12px;white-space:pre-line"></p>
 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" id="purchaseInventoryCancel" class="smallbtn">취소</button><button type="button" id="purchaseInventorySubmit" class="smallbtn" style="background:#315f91;color:white">확정 등록</button></div>
 </dialog><script type="module">
-import {createPurchaseInventoryRegistration} from './purchase-inventory.mjs?v=2';
+import {createPurchaseInventoryRegistration} from './purchase-inventory.mjs?v=3';
 createPurchaseInventoryRegistration({
  getClient:initPurchaseSupabase,getUser:getPurchaseCloudUser,getValues:vals,
  getCurrentId:()=>currentPurchaseRecordId,setCurrentId:id=>{currentPurchaseRecordId=id;},
- saveDraft:saveForm,setStatus:purchaseCloudStatus
+ saveDraft:saveForm,setStatus:purchaseCloudStatus,saveDocuments:savePurchaseDocumentsForInventory
 });
 </script></body></html>
