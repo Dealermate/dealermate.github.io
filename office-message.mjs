@@ -11,7 +11,7 @@ export function formatAmount(value) {
 export function buildOfficeMessage(data) {
  if(data.requestType==='매도차량정보')return buildSaleMessage(data);
  const v=k=>String(data[k]||'').trim();
- const request=[officeRequestTitle(data),v('carNumber')?'('+v('carNumber')+')':''].filter(Boolean).join(' ');
+ const request=[data.requestType==='기타요청'?v('request'):officeRequestTitle(data),v('carNumber')?'('+v('carNumber')+')':''].filter(Boolean).join(' ');
  const amount=formatAmount(v('amount'));
  const bank=v('bank')==='직접입력'?v('customBank'):v('bank');
  const account=[bank,v('account'),v('holder')?'(예금주: '+v('holder')+')':''].filter(Boolean).join(' ');

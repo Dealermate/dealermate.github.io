@@ -1,4 +1,4 @@
-import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=7';
+import {buildOfficeMessage,formatAmount,officeRequestTitle} from './office-message.mjs?v=8';
 import {createVehiclePicker} from './office-vehicles.mjs?v=5';
 const $=id=>document.getElementById(id),form=$('officeForm');
 const DRAFT='dealermateOfficeRequestDraftV1',RECORDS='dealermateOfficeRequestsV1';
