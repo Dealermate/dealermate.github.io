@@ -458,6 +458,11 @@ window.onRegistrationOcrResult=function(json){
 <div class="top"><a class="home" href="index.html">← 딜러메이트</a><h1>매입품의서</h1><button class="smallbtn" onclick="newForm()">신규작성</button></div>
 <div class="tabs"><button class="tab on" id="tabForm" onclick="showTab('form')">입력</button><button class="tab" id="tabPreview" onclick="showTab('preview')">원본양식 미리보기</button></div>
 <div id="formView">
+<section class="section" id="purchaseAttachments"><h2>함께 보낼 서류 <span id="attachmentCount">0</span>장</h2>
+<p style="font-size:12px;color:var(--muted);line-height:1.6">인감증명서·기타서류를 사진으로 추가하세요. 공유 시 품의서와 함께 전달됩니다.<br>최대 10장 · 첨부 서류는 현재 화면에서만 유지되며 저장목록에는 저장되지 않습니다.</p>
+<button type="button" class="smallbtn" id="addPurchaseDocuments">서류 사진 추가</button><input type="file" id="purchaseDocumentsInput" accept="image/*" multiple hidden>
+<p id="purchaseDocumentsStatus" role="status" style="font-size:12px"></p><div id="purchaseDocumentsList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px"></div>
+</section>
 <section class="section"><h2>매입 정보</h2><div class="grid">
 <div class="field span2"><label>매입날짜</label><input data-k="purchaseDate" type="date"/></div>
 </div></section>
@@ -568,6 +573,7 @@ window.onRegistrationOcrResult=function(json){
   <div id="purchaseRecordsList"></div>
  </div>
 </div>
+<script src="purchase-documents.js?v=1"></script>
 <script>
 const KEY='dealerPurchaseDraft_v2';
 
@@ -636,10 +642,11 @@ async function openPurchaseRecords(){
 }
 function closePurchaseRecords(){const m=document.getElementById('purchaseRecordsModal');m.hidden=true;m.style.display='none'}
 async function loadPurchaseRecord(id){
+ if(!window.purchaseDocuments.canLeave())return;
  try{
   const user=await getPurchaseCloudUser(); if(!user)return;
   const {data,error}=await purchaseSupabase.from(PURCHASE_CLOUD_TABLE).select('*').eq('id',id).eq('user_id',user.id).single();if(error)throw error;
-  applyPurchaseWorkspace(data.workspace);currentPurchaseRecordId=data.id;closePurchaseRecords();showTab('form');purchaseCloudStatus('불러옴 · '+(data.car_no||data.car_name||'매입품의서'));
+  window.purchaseDocuments.clear();applyPurchaseWorkspace(data.workspace);currentPurchaseRecordId=data.id;closePurchaseRecords();showTab('form');purchaseCloudStatus('불러옴 · '+(data.car_no||data.car_name||'매입품의서'));
  }catch(e){console.error(e);alert('불러오지 못했습니다.\n'+(e?.message||''))}
 }
 async function deletePurchaseRecord(id){
@@ -699,7 +706,7 @@ function setDefaults(){
   set('mortgageCount','없음'); set('businessStatus','없음');
   set('mortgageMethod','고객직접 납입'); set('etc','헤이딜러(셀프)'); set('etcDetail','저당, 고객직접 납입');
 }
-function newForm(){if(!confirm('현재 작성 내용을 비우고 새 품의서를 작성할까요?'))return;currentPurchaseRecordId=null;localStorage.removeItem(KEY);fields().forEach(e=>e.value='');document.querySelectorAll('[data-direct-for]').forEach(e=>{e.value='';e.style.display='none'});setDefaults();showTab('form')}
+function newForm(){if(!window.purchaseDocuments.ready()||window.purchaseExportBusy)return;if(!confirm('현재 작성 내용을 비우고 새 품의서를 작성할까요?'))return;window.purchaseDocuments.clear();currentPurchaseRecordId=null;localStorage.removeItem(KEY);fields().forEach(e=>e.value='');document.querySelectorAll('[data-direct-for]').forEach(e=>{e.value='';e.style.display='none'});setDefaults();showTab('form')}
 function autoLocation(){let s=document.querySelector('[data-k="saleType"]').value,l=document.querySelector('[data-k="location"]');l.value=s==='소매'?'오토허브':s==='경매'?'안성':'';saveForm()}
 function moneyInput(el){let n=el.value.replace(/\D/g,'');el.value=n?Number(n).toLocaleString('ko-KR'):'';document.querySelector('[data-k="purchasePriceKor"]').value=numberKor(n);saveForm()}
 function numberKor(v){let n=String(v||'').replace(/\D/g,'');if(!n)return '';let nums=['','일','이','삼','사','오','육','칠','팔','구'],small=['','십','백','천'],big=['','만','억','조','경'],out='',g=0;while(n.length){let ch=n.slice(-4);n=n.slice(0,-4);let p='';for(let i=0;i<ch.length;i++){let d=+ch[ch.length-1-i];if(d)p=nums[d]+small[i]+p}if(p)out=p+big[g]+out;g++}return out+'원';}
@@ -717,6 +724,11 @@ if(!__hadDraft)setDefaults();
 initializePurchaseCloud();
 
 async function exportPurchase(type){
+  if(window.purchaseExportBusy)return;
+  if(!window.purchaseDocuments.ready())return;
+  const attachments=window.purchaseDocuments.files();
+  if(type==='share' && attachments.length && window.AndroidPurchase && typeof AndroidPurchase.sharePurchaseWithDocuments!=='function'){alert('서류를 함께 공유하려면 APK 1.1.15로 업데이트해 주세요.');return;}
+  window.purchaseExportBusy=true;
   render();
 
   try{
@@ -758,6 +770,11 @@ async function exportPurchase(type){
         AndroidPurchase.savePurchaseBase64Image(dataUrl);
         return;
       }
+      if(type==='share' && attachments.length){
+        const documents=await Promise.all(attachments.map(async file=>({dataUrl:await window.purchaseDocuments.dataUrl(file)})));
+        AndroidPurchase.sharePurchaseWithDocuments(JSON.stringify([{dataUrl},...documents]));
+        return;
+      }
       if(type==='share' && typeof AndroidPurchase.sharePurchaseBase64Image==='function'){
         AndroidPurchase.sharePurchaseBase64Image(dataUrl);
         return;
@@ -778,6 +795,7 @@ async function exportPurchase(type){
       pdf.save(`매입품의서_${stamp}.pdf`);
     }else if(type==='share'){
       const file=new File([blob],pngName,{type:'image/png'});
+      if(attachments.length){await window.purchaseDocuments.share([file,...attachments],stamp);return;}
       if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
         await navigator.share({title:'매입품의서',files:[file]});
       }else{
@@ -787,8 +805,9 @@ async function exportPurchase(type){
     }
   }catch(e){
     console.error(e);
-    alert('저장/공유 기능을 실행하지 못했습니다.');
+    if(e.name!=='AbortError')alert('저장/공유 기능을 실행하지 못했습니다.\n'+(e.message||''));
   }finally{
+    window.purchaseExportBusy=false;
     document.body.classList.remove('purchase-exporting');
   }
 }
