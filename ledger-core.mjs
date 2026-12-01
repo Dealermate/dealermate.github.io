@@ -1,0 +1,24 @@
+export const categories={income:['차량 판매이익','알선수수료','기타 수입'],expense:['차량 판매손실','광고비','사무실 비용','교통·식비','기타 지출']};
+export function kstToday(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const get=k=>parts.find(p=>p.type===k).value;return `${get('year')}-${get('month')}-${get('day')}`;
+}
+export function validDate(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const d=new Date(value+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value&&+value.slice(0,4)>=1900;
+}
+export function monthShift(month,delta){const [y,m]=month.split('-').map(Number),d=new Date(Date.UTC(y,m-1+delta,1));return d.toISOString().slice(0,7);}
+export function validateEntry(data){
+ const entry_date=String(data.entry_date||''),kind=String(data.kind||''),raw=String(data.amount||'').trim();
+ if(!validDate(entry_date))throw Error('날짜를 확인해 주세요.');
+ if(!['income','expense'].includes(kind))throw Error('수입 또는 지출을 선택해 주세요.');
+ if(!/^[0-9,]+$/.test(raw))throw Error('금액은 0원보다 큰 숫자로 입력해 주세요.');
+ const amount=Number(raw.replace(/,/g,''));if(!Number.isSafeInteger(amount)||amount<=0||amount>999999999999)throw Error('금액은 1원부터 999,999,999,999원까지 입력해 주세요.');
+ const out={entry_date,kind,amount};
+ for(const [key,max]of [['category',60],['title',200],['car_number',30],['memo',2000]]){
+  out[key]=String(data[key]||'').trim();if(out[key].length>max)throw Error('입력 내용이 너무 깁니다.');
+ }
+ if(!out.category)throw Error('분류를 선택하거나 직접 입력해 주세요.');
+ if(!out.title)throw Error('항목을 입력해 주세요.');return out;
+}
+export function totals(rows){let income=0n,expense=0n;for(const r of rows){if(r.kind==='income')income+=BigInt(r.amount);else if(r.kind==='expense')expense+=BigInt(r.amount);}return{income,expense,net:income-expense,count:rows.length};}
