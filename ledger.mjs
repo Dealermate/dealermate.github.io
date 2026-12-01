@@ -1,5 +1,5 @@
 import {createReceiptManager} from './ledger-receipts.mjs?v=1';
-import {categories,kstToday,monthShift,validateEntry,totals,calendarCells,calendarAmount,lossBalance} from './ledger-core.mjs?v=3';
+import {categories,kstToday,monthShift,validateEntry,totals,calendarCells,calendarAmount,lossBalance,resolveFixedCosts,fixedCostRows} from './ledger-core.mjs?v=4';
 const $=id=>document.getElementById(id),form=$('entryForm'),dialog=$('editor');
 const TABLE='ledger_entries',URL='https://crmeeegayzezeqhgkagx.supabase.co',KEY='sb_publishable_6wpAz2ELkD2Eh2ircwzVGw_78QKns9C';
 const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -11,13 +11,14 @@ $('month').value=kstToday().slice(0,7);
 function month(){const m=$('month').value;return /^(19|[2-9]\d)\d{2}-(0[1-9]|1[0-2])$/.test(m)?m:kstToday().slice(0,7);}
 function lock(value){busy=value;$('lossSettingsForm').inert=value;$('lossSettingsOpen').disabled=value||!owner||!loaded;$('fixedCostsForm').inert=value;$('fixedCostsOpen').disabled=value||!owner||!loaded;form.inert=value;$('add').disabled=value||!owner||!loaded;$('refresh').disabled=value;$('month').disabled=value;}
 function clear(){lossSettings=null;$('lossRemaining').textContent='—';$('lossBalanceDetail').textContent='전체 기간 상환 기록 기준 · 월 손익과 별도 관리';$('lossSettingsOpen').disabled=true;fixedRecords=[];fixedEditing=null;fixedMonth=null;$('fixedCostsOpen').disabled=true;selectedDay=null;$('calendar').replaceChildren();photos.set();rows=[];loaded=false;$('entries').replaceChildren(el('p',owner?'현황을 불러오는 중…':'홈에서 로그인하면 손익장부를 사용할 수 있습니다.','empty'));for(const id of ['incomeTotal','expenseTotal','netTotal'])$(id).textContent='—';$('monthHistory').replaceChildren();$('entryCount').textContent='0건';$('add').disabled=true;}
+function monthRows(target){return [...rows.filter(r=>r.entry_date.startsWith(target)),...fixedCostRows(fixedRecords,target)];}
 function paint(){
  if(!loaded)return;
  paintLossBalance();
  if(selectedDay&&!selectedDay.startsWith(month()))selectedDay=null;
  renderCalendar();
  $('listTitle').textContent=selectedDay?selectedDay.slice(5).replace('-','월 ')+'일 내역':'월 전체 내역';
- const selected=rows.filter(r=>r.entry_date.startsWith(month())),sum=totals(selected);
+ const selected=monthRows(month()),sum=totals(selected);
  $('incomeTotal').textContent=won(sum.income);$('incomeTotal').className='income';$('expenseTotal').textContent=won(sum.expense);$('expenseTotal').className='expense';
  $('netTotal').textContent=(sum.net>0?'+':'')+won(sum.net);$('netTotal').style.color=sum.net<0?'#ffb5b5':'';$('entryCount').textContent=sum.count+'건';
  const scope=$('scope').value,q=$('search').value.trim().toLowerCase();
@@ -35,7 +36,7 @@ function paint(){
  if(!visible.length)list.append(el('p',selected.length?'조건에 맞는 내역이 없습니다.':'아직 기록이 없습니다. 수익 또는 손실을 추가해 보세요.','empty'));
  const body=$('monthHistory');body.replaceChildren();
  for(let i=0;i<12;i++){
-  const m=monthShift(month(),-i),s=totals(rows.filter(r=>r.entry_date.startsWith(m))),tr=el('tr');
+  const m=monthShift(month(),-i),s=totals(monthRows(m)),tr=el('tr');
   tr.append(el('td',m),el('td',won(s.income)),el('td',won(s.expense)),el('td',(s.net>0?'+':'')+won(s.net),s.net<0?'expense':'income'));body.append(tr);
  }
 }
@@ -43,7 +44,7 @@ function renderCalendar(){
  const grid=$('calendar');grid.replaceChildren();
  for(const date of calendarCells(month())){
   if(!date){const blank=el('div',undefined,'calendar-blank');blank.setAttribute('aria-hidden','true');grid.append(blank);continue;}
-  const daily=rows.filter(r=>r.entry_date===date),sum=totals(daily),button=el('button',undefined,'calendar-day');button.type='button';button.setAttribute('aria-pressed',String(selectedDay===date));
+  const daily=monthRows(date.slice(0,7)).filter(r=>r.entry_date===date),sum=totals(daily),button=el('button',undefined,'calendar-day');button.type='button';button.setAttribute('aria-pressed',String(selectedDay===date));
   if(date===kstToday())button.classList.add('today');button.append(el('span',String(+date.slice(-2)),'day-number'));
   if(daily.length){button.append(el('small',daily.length+'건','day-count'));if(sum.income)button.append(el('span','+'+calendarAmount(sum.income),'income'));if(sum.expense)button.append(el('span','−'+calendarAmount(sum.expense),'expense'));if(sum.repayment)button.append(el('span','상환 '+calendarAmount(sum.repayment),'repayment'));}
   button.setAttribute('aria-label',date+', '+daily.length+'건, 수익 '+won(sum.income)+', 손실 '+won(sum.expense)+', 손실금상환 '+won(sum.repayment));
@@ -67,7 +68,6 @@ async function reload(){
   const settings=await client.from('ledger_loss_settings').select('initial_loss,updated_at').eq('user_id',user).maybeSingle();
   if(request!==version||user!==owner)return;if(settings.error)throw settings.error;lossSettings=settings.data;
   fixedRecords=costs;
-  for(const record of costs)for(let slot=1;slot<=4;slot++){const amount=Number(record['amount_'+slot]||0);if(amount>0)next.push({id:'fixed-'+record.month+'-'+slot,entry_date:record.month,kind:'expense',amount,category:'고정비',title:record['name_'+slot]||'고정비 '+slot,car_number:'',memo:'이달 고정비',fixedMonth:record.month.slice(0,7)});}
   rows=next;loaded=true;paint();$('add').disabled=busy;$('fixedCostsOpen').disabled=busy;$('lossSettingsOpen').disabled=busy;status('저장된 기록을 불러왔습니다.');
  }catch(error){if(request!==version||user!==owner)return;clear();status('장부를 불러오지 못했습니다. 새로고침을 눌러 주세요.');}
 }
@@ -142,9 +142,10 @@ function fixedValues(){
 function fixedTotal(){try{const values=fixedValues();$('fixedCostsTotal').textContent=won([1,2,3,4].reduce((s,i)=>s+BigInt(values['amount_'+i]),0n));}catch{$('fixedCostsTotal').textContent='금액 확인';}}
 function openFixedCosts(target=month()){
  if(busy||!owner||!loaded||!photos.ready())return;fixedMonth=target;fixedEditing=fixedRecords.find(row=>row.month===target+'-01')||null;
+ const inherited=resolveFixedCosts(fixedRecords,target);
  const fields=$('fixedCostsForm').elements,defaults=['사무실 비용','광고비','통신비','기타 고정비'];
- for(let slot=1;slot<=4;slot++){fields['name_'+slot].value=fixedEditing?fixedEditing['name_'+slot]:defaults[slot-1];fields['amount_'+slot].value=fixedEditing?.['amount_'+slot]?Number(fixedEditing['amount_'+slot]).toLocaleString('ko-KR'):'';}
- $('fixedCostsTitle').textContent=target.replace('-','년 ')+'월 고정비';$('fixedCostsStatus').textContent='';fixedTotal();$('fixedCostsDialog').showModal();
+ for(let slot=1;slot<=4;slot++){fields['name_'+slot].value=inherited?inherited['name_'+slot]:defaults[slot-1];fields['amount_'+slot].value=inherited?.['amount_'+slot]?Number(inherited['amount_'+slot]).toLocaleString('ko-KR'):'';}
+ $('fixedCostsTitle').textContent=target.replace('-','년 ')+'월 고정비';$('fixedCostsStatus').textContent=inherited&&!fixedEditing?inherited.month.slice(0,7)+'월 고정비가 자동 적용 중입니다. 수정하면 이달부터 새 금액이 적용됩니다.':'';fixedTotal();$('fixedCostsDialog').showModal();
 }
 $('fixedCostsOpen').onclick=()=>openFixedCosts();
 $('fixedCostsClose').onclick=()=>{if(!busy)$('fixedCostsDialog').close();};
@@ -157,7 +158,7 @@ $('fixedCostsForm').onsubmit=async e=>{
   const payload={...values,updated_at:new Date().toISOString()};
   const request=previous?client.from('ledger_fixed_costs').update(payload).eq('user_id',expected).eq('month',target+'-01').eq('updated_at',previous.updated_at):client.from('ledger_fixed_costs').insert({...payload,user_id:expected,month:target+'-01'});
   const {data,error}=await request.select('month').single();if(error||!data)throw Error(error?.code==='23505'||error?.code==='PGRST116'?'다른 화면에서 고정비가 변경되었습니다. 새로고침 후 다시 열어 주세요.':error?.message||'고정비를 저장하지 못했습니다.');
-  saved=true;await confirmUser(expected);$('fixedCostsDialog').close();$('month').value=target;await reload();if(loaded&&owner===expected)status('고정비를 저장하고 월 순손익에 반영했습니다.');
+  saved=true;await confirmUser(expected);$('fixedCostsDialog').close();$('month').value=target;await reload();if(loaded&&owner===expected)status('고정비를 저장했습니다. 이달부터 다음 변경 전까지 매월 자동 반영됩니다.');
  }catch(error){if(owner===expected)$('fixedCostsStatus').textContent=saved?'저장은 완료됐습니다. 새로고침하여 확인해 주세요.':error.message||'저장하지 못했습니다.';}
  finally{lock(false);}
 };

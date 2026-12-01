@@ -32,3 +32,17 @@ export function calendarAmount(value){const n=Number(value);if(n>=100000000)retu
 
 
 export function lossBalance(initial,rows){const paid=rows.filter(r=>r.kind==='repayment').reduce((s,r)=>s+BigInt(r.amount),0n);if(initial===null||initial===undefined)return{initial:null,paid,remaining:null,excess:0n};const base=BigInt(initial),difference=base-paid;return{initial:base,paid,remaining:difference>0n?difference:0n,excess:difference<0n?-difference:0n};}
+
+export function resolveFixedCosts(records,targetMonth){
+ const target=targetMonth+'-01';
+ return records.reduce((latest,record)=>record.month<=target&&(!latest||record.month>latest.month)?record:latest,null);
+}
+export function fixedCostRows(records,targetMonth){
+ const record=resolveFixedCosts(records,targetMonth);if(!record)return [];
+ const applied=record.month.slice(0,7),result=[];
+ for(let slot=1;slot<=4;slot++){
+  const amount=Number(record['amount_'+slot]||0);
+  if(amount>0)result.push({id:'fixed-'+targetMonth+'-'+slot,entry_date:targetMonth+'-01',kind:'expense',amount,category:'고정비',title:record['name_'+slot]||'고정비 '+slot,car_number:'',memo:applied===targetMonth?'고정비 · 이후 달 자동 적용':applied+'부터 이어진 고정비',fixedMonth:targetMonth});
+ }
+ return result;
+}
