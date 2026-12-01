@@ -1,4 +1,4 @@
-export const categories={income:['차량 판매이익','알선수수료','기타 수입'],expense:['차량 판매손실','광고비','사무실 비용','교통·식비','기타 지출']};
+export const categories={income:['알선','매도','경매','수출'],expense:['알선','매도','경매','수출']};
 export function kstToday(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  const get=k=>parts.find(p=>p.type===k).value;return `${get('year')}-${get('month')}-${get('day')}`;
@@ -11,7 +11,7 @@ export function monthShift(month,delta){const [y,m]=month.split('-').map(Number)
 export function validateEntry(data){
  const entry_date=String(data.entry_date||''),kind=String(data.kind||''),raw=String(data.amount||'').trim();
  if(!validDate(entry_date))throw Error('날짜를 확인해 주세요.');
- if(!['income','expense'].includes(kind))throw Error('수입 또는 지출을 선택해 주세요.');
+ if(!['income','expense'].includes(kind))throw Error('수익 또는 손실을 선택해 주세요.');
  if(!/^[0-9,]+$/.test(raw))throw Error('금액은 0원보다 큰 숫자로 입력해 주세요.');
  const amount=Number(raw.replace(/,/g,''));if(!Number.isSafeInteger(amount)||amount<=0||amount>999999999999)throw Error('금액은 1원부터 999,999,999,999원까지 입력해 주세요.');
  const out={entry_date,kind,amount};
@@ -22,3 +22,10 @@ export function validateEntry(data){
  if(!out.title)throw Error('항목을 입력해 주세요.');return out;
 }
 export function totals(rows){let income=0n,expense=0n;for(const r of rows){if(r.kind==='income')income+=BigInt(r.amount);else if(r.kind==='expense')expense+=BigInt(r.amount);}return{income,expense,net:income-expense,count:rows.length};}
+
+
+export function calendarCells(month){
+ const [year,m]=month.split('-').map(Number),first=new Date(Date.UTC(year,m-1,1)).getUTCDay(),last=new Date(Date.UTC(year,m,0)).getUTCDate();
+ return [...Array(first).fill(null),...Array.from({length:last},(_,i)=>month+'-'+String(i+1).padStart(2,'0'))];
+}
+export function calendarAmount(value){const n=Number(value);if(n>=100000000)return(n/100000000).toLocaleString('ko-KR',{maximumFractionDigits:1})+'억';if(n>=10000)return(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:1})+'만';return n.toLocaleString('ko-KR');}

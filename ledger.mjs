@@ -1,42 +1,61 @@
-import {categories,kstToday,monthShift,validateEntry,totals} from './ledger-core.mjs?v=1';
+import {createReceiptManager} from './ledger-receipts.mjs?v=1';
+import {categories,kstToday,monthShift,validateEntry,totals,calendarCells,calendarAmount} from './ledger-core.mjs?v=2';
 const $=id=>document.getElementById(id),form=$('entryForm'),dialog=$('editor');
 const TABLE='ledger_entries',URL='https://crmeeegayzezeqhgkagx.supabase.co',KEY='sb_publishable_6wpAz2ELkD2Eh2ircwzVGw_78QKns9C';
 const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let owner=null,rows=[],loaded=false,version=0,busy=false,editing=null,recordId=null;
+let owner=null,rows=[],loaded=false,version=0,busy=false,editing=null,recordId=null,selectedDay=null;
 const won=value=>BigInt(value).toLocaleString('ko-KR')+'원',status=text=>$('status').textContent=text;
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
+const photos=createReceiptManager({client,getOwner:()=>owner,isBusy:()=>busy});
 $('month').value=kstToday().slice(0,7);
 function month(){const m=$('month').value;return /^(19|[2-9]\d)\d{2}-(0[1-9]|1[0-2])$/.test(m)?m:kstToday().slice(0,7);}
 function lock(value){busy=value;form.inert=value;$('add').disabled=value||!owner||!loaded;$('refresh').disabled=value;$('month').disabled=value;}
-function clear(){rows=[];loaded=false;$('entries').replaceChildren(el('p',owner?'현황을 불러오는 중…':'홈에서 로그인하면 손익장부를 사용할 수 있습니다.','empty'));for(const id of ['incomeTotal','expenseTotal','netTotal'])$(id).textContent='—';$('monthHistory').replaceChildren();$('entryCount').textContent='0건';$('add').disabled=true;}
+function clear(){selectedDay=null;$('calendar').replaceChildren();photos.set();rows=[];loaded=false;$('entries').replaceChildren(el('p',owner?'현황을 불러오는 중…':'홈에서 로그인하면 손익장부를 사용할 수 있습니다.','empty'));for(const id of ['incomeTotal','expenseTotal','netTotal'])$(id).textContent='—';$('monthHistory').replaceChildren();$('entryCount').textContent='0건';$('add').disabled=true;}
 function paint(){
  if(!loaded)return;
+ if(selectedDay&&!selectedDay.startsWith(month()))selectedDay=null;
+ renderCalendar();
+ $('listTitle').textContent=selectedDay?selectedDay.slice(5).replace('-','월 ')+'일 내역':'월 전체 내역';
  const selected=rows.filter(r=>r.entry_date.startsWith(month())),sum=totals(selected);
  $('incomeTotal').textContent=won(sum.income);$('incomeTotal').className='income';$('expenseTotal').textContent=won(sum.expense);$('expenseTotal').className='expense';
  $('netTotal').textContent=(sum.net>0?'+':'')+won(sum.net);$('netTotal').style.color=sum.net<0?'#ffb5b5':'';$('entryCount').textContent=sum.count+'건';
  const scope=$('scope').value,q=$('search').value.trim().toLowerCase();
- const visible=selected.filter(r=>(scope==='all'||r.kind===scope)&&[r.title,r.category,r.car_number,r.memo].join(' ').toLowerCase().includes(q));
+ const visible=selected.filter(r=>(!selectedDay||r.entry_date===selectedDay)&&(scope==='all'||r.kind===scope)&&[r.title,r.category,r.car_number,r.memo].join(' ').toLowerCase().includes(q));
+ $('entryCount').textContent=visible.length+'건';
  const list=$('entries');list.replaceChildren();
  for(const row of visible){
   const article=el('article',undefined,'entry'),copy=el('div',undefined,'entrycopy'),right=el('div',undefined,'entryright');
-  copy.append(el('strong',row.title),el('p',[row.entry_date.slice(5).replace('-','.'),row.category,row.car_number].filter(Boolean).join(' · ')));
+  copy.append(el('strong',row.car_number||row.title),el('p',[row.entry_date.slice(5).replace('-','.'),row.category,row.car_number].filter(Boolean).join(' · ')));
+  if(row.car_number&&row.title)copy.append(el('p',row.title));
   if(row.memo)copy.append(el('p',row.memo));
   const sign=row.kind==='income'?'+':'−';right.append(el('b',sign+won(row.amount),row.kind));
-  const edit=el('button','수정');edit.type='button';edit.onclick=()=>openEditor(row);right.append(edit);article.append(copy,right);list.append(article);
+  const edit=el('button',(row.receipts?.length?'정산서 '+row.receipts.length+'장 · ':'')+'수정');edit.type='button';edit.onclick=()=>openEditor(row);right.append(edit);article.append(copy,right);list.append(article);
  }
- if(!visible.length)list.append(el('p',selected.length?'조건에 맞는 내역이 없습니다.':'아직 기록이 없습니다. 수입 또는 지출을 추가해 보세요.','empty'));
+ if(!visible.length)list.append(el('p',selected.length?'조건에 맞는 내역이 없습니다.':'아직 기록이 없습니다. 수익 또는 손실을 추가해 보세요.','empty'));
  const body=$('monthHistory');body.replaceChildren();
  for(let i=0;i<12;i++){
   const m=monthShift(month(),-i),s=totals(rows.filter(r=>r.entry_date.startsWith(m))),tr=el('tr');
   tr.append(el('td',m),el('td',won(s.income)),el('td',won(s.expense)),el('td',(s.net>0?'+':'')+won(s.net),s.net<0?'expense':'income'));body.append(tr);
  }
 }
+function renderCalendar(){
+ const grid=$('calendar');grid.replaceChildren();
+ for(const date of calendarCells(month())){
+  if(!date){const blank=el('div',undefined,'calendar-blank');blank.setAttribute('aria-hidden','true');grid.append(blank);continue;}
+  const daily=rows.filter(r=>r.entry_date===date),sum=totals(daily),button=el('button',undefined,'calendar-day');button.type='button';button.setAttribute('aria-pressed',String(selectedDay===date));
+  if(date===kstToday())button.classList.add('today');button.append(el('span',String(+date.slice(-2)),'day-number'));
+  if(daily.length){button.append(el('small',daily.length+'건','day-count'));if(sum.income)button.append(el('span','+'+calendarAmount(sum.income),'income'));if(sum.expense)button.append(el('span','−'+calendarAmount(sum.expense),'expense'));}
+  button.setAttribute('aria-label',date+', '+daily.length+'건, 수익 '+won(sum.income)+', 손실 '+won(sum.expense));
+  button.onclick=()=>{if(busy)return;selectedDay=selectedDay===date?null:date;paint();};grid.append(button);
+ }
+}
+$('allDays').onclick=()=>{if(!busy){selectedDay=null;paint();}};
 async function reload(){
  if(!client||!owner)return;const user=owner,request=++version;loaded=false;$('add').disabled=true;status('장부를 불러오는 중…');
  try{
   const next=[];
   for(let offset=0;;offset+=500){
-   const {data,error}=await client.from(TABLE).select('id,entry_date,kind,amount,category,title,car_number,memo,updated_at').eq('user_id',user).order('entry_date',{ascending:false}).order('id',{ascending:false}).range(offset,offset+499);
+   const {data,error}=await client.from(TABLE).select('id,entry_date,kind,amount,category,title,car_number,memo,receipts,updated_at').eq('user_id',user).order('entry_date',{ascending:false}).order('id',{ascending:false}).range(offset,offset+499);
    if(request!==version||user!==owner)return;if(error)throw error;next.push(...data);if(data.length<500)break;
   }
   rows=next;loaded=true;paint();$('add').disabled=busy;status('저장된 기록을 불러왔습니다.');
@@ -44,7 +63,7 @@ async function reload(){
 }
 function setUser(id){
  if(id===owner){if(!id){$('loginNote').hidden=false;status('홈에서 로그인해 주세요.');}return;}owner=id;++version;clear();$('loginNote').hidden=!!id;
- if(dialog.open)dialog.close();editing=null;recordId=null;
+ if(dialog.open)dialog.close();editing=null;recordId=null;photos.set();
  if(id)setTimeout(reload,0);else status('홈에서 로그인해 주세요.');
 }
 function categoryOptions(value=''){
@@ -55,33 +74,35 @@ function categoryOptions(value=''){
  $('customCategoryField').hidden=select.value!=='__custom__';
 }
 function openEditor(row=null){
- if(busy||!owner||!loaded)return;editing=row;recordId=row?.id||crypto.randomUUID();form.reset();
+ if(busy||!photos.ready()||!owner||!loaded)return;editing=row;photos.set(row?.receipts||[],row?.id);recordId=row?.id||crypto.randomUUID();form.reset();
  form.elements.kind.value=row?.kind||'income';
- const today=kstToday();form.elements.entry_date.value=row?.entry_date||(month()===today.slice(0,7)?today:month()+'-01');
+ const today=kstToday();form.elements.entry_date.value=row?.entry_date||selectedDay||(month()===today.slice(0,7)?today:month()+'-01');
  for(const key of ['amount','title','car_number','memo'])form.elements[key].value=key==='amount'?(row?Number(row.amount).toLocaleString('ko-KR'):''):(row?.[key]||'');
  categoryOptions(row?.category||'');$('editorTitle').textContent=row?'기록 수정':'기록 추가';$('deleteEntry').hidden=!row;$('editorStatus').textContent='';dialog.showModal();
 }
-form.addEventListener('change',e=>{if(e.target.name==='kind')categoryOptions();});
+form.addEventListener('change',e=>{if(e.target.name==='kind'){const value=$('categorySelect').value==='__custom__'?$('customCategory').value:$('categorySelect').value;categoryOptions(value);}});
 form.elements.amount.addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'').slice(0,12);e.target.value=v?Number(v).toLocaleString('ko-KR'):'';});
 $('categorySelect').onchange=()=>{$('customCategoryField').hidden=$('categorySelect').value!=='__custom__';};
-dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});$('closeEditor').onclick=()=>{if(!busy)dialog.close();};
+dialog.addEventListener('cancel',e=>{if(busy||!photos.ready())e.preventDefault();});$('closeEditor').onclick=()=>{if(!busy&&photos.ready())dialog.close();};
 async function confirmUser(expected){const {data,error}=await client.auth.getSession();if(error||data?.session?.user?.id!==expected||owner!==expected)throw Error('로그인 계정이 변경되었습니다. 홈에서 다시 로그인해 주세요.');}
 form.onsubmit=async event=>{
- event.preventDefault();if(busy||!owner||!recordId)return;const expected=owner,id=recordId;let saved=false;
+ event.preventDefault();if(busy||!owner||!recordId||!photos.ready())return;const expected=owner,id=recordId;let saved=false;
  try{
   const fields=Object.fromEntries(new FormData(form));fields.category=$('categorySelect').value==='__custom__'?$('customCategory').value:$('categorySelect').value;
+  fields.title=fields.title?.trim()||[fields.category,fields.car_number,fields.kind==='income'?'수익':'손실'].filter(Boolean).join(' ');
   const data=validateEntry(fields);lock(true);$('editorStatus').textContent='저장 중…';await confirmUser(expected);
-  const payload={...data,updated_at:new Date().toISOString()};
+  const attachments=await photos.stage(expected,id);
+  const payload={...data,receipts:attachments.manifest,updated_at:new Date().toISOString()};
   const request=editing?client.from(TABLE).update(payload).eq('id',id).eq('user_id',expected).eq('updated_at',editing.updated_at):client.from(TABLE).upsert({...payload,id,user_id:expected},{onConflict:'id'});
   const result=await request.select('id').single();if(result.error||!result.data)throw Error(result.error?.code==='PGRST116'?'다른 화면에서 수정된 내역입니다. 새로고침한 뒤 다시 수정해 주세요.':result.error?.message||'저장하지 못했습니다.');
-  saved=true;await confirmUser(expected);$('month').value=data.entry_date.slice(0,7);dialog.close();await reload();if(owner===expected&&loaded)status('기록을 저장했습니다.');
+  saved=true;await confirmUser(expected);attachments.commit();$('month').value=data.entry_date.slice(0,7);dialog.close();await reload();if(owner===expected&&loaded)status('기록을 저장했습니다.');
  }catch(error){if(owner===expected){$('editorStatus').textContent=(saved?'저장은 완료됐습니다. 새로고침해 확인해 주세요.':error.message||'저장하지 못했습니다. 다시 시도해 주세요.');}}
  finally{lock(false);}
 };
 $('deleteEntry').onclick=async()=>{
- if(busy||!editing||!owner||!confirm('이 장부 기록을 삭제할까요?'))return;const expected=owner,row=editing;
+ if(busy||!photos.ready()||!editing||!owner||!confirm('이 장부 기록을 삭제할까요?'))return;const expected=owner,row=editing;
  lock(true);$('editorStatus').textContent='삭제 중…';
- try{await confirmUser(expected);const {data,error}=await client.from(TABLE).delete().eq('id',row.id).eq('user_id',expected).eq('updated_at',row.updated_at).select('id');if(error)throw error;if(!data?.length)throw Error('다른 화면에서 변경된 내역입니다. 새로고침 후 확인해 주세요.');await confirmUser(expected);dialog.close();await reload();if(owner===expected&&loaded)status('기록을 삭제했습니다.');}
+ try{await confirmUser(expected);const {data,error}=await client.from(TABLE).delete().eq('id',row.id).eq('user_id',expected).eq('updated_at',row.updated_at).select('id');if(error)throw error;if(!data?.length)throw Error('다른 화면에서 변경된 내역입니다. 새로고침 후 확인해 주세요.');await confirmUser(expected);void photos.remove(expected,(row.receipts||[]).map(x=>x.path).filter(path=>typeof path==='string'&&path.startsWith(expected+'/'+row.id+'/')));photos.set();dialog.close();await reload();if(owner===expected&&loaded)status('기록을 삭제했습니다.');}
  catch(error){if(owner===expected)$('editorStatus').textContent=error.message||'삭제하지 못했습니다.';}finally{lock(false);}
 };
 $('add').onclick=()=>openEditor();$('refresh').onclick=()=>{if(!busy)reload();};
@@ -95,3 +116,4 @@ else{
  let authEvents=0;client.auth.onAuthStateChange((_event,session)=>{authEvents++;setUser(session?.user?.id||null);});
  const initial=authEvents;client.auth.getSession().then(({data,error})=>{if(initial!==authEvents)return;if(error){clear();status('로그인 확인에 실패했습니다. 홈에서 다시 로그인해 주세요.');return;}setUser(data?.session?.user?.id||null);if(!data?.session)setUser(null);}).catch(()=>{if(initial!==authEvents)return;clear();status('로그인 상태를 확인하지 못했습니다.');});
 }
+

@@ -1,0 +1,5 @@
+alter table public.ledger_entries add column receipts jsonb not null default '[]'::jsonb check (jsonb_typeof(receipts)='array' and jsonb_array_length(receipts)<=5 and octet_length(receipts::text)<=6000);
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('ledger-settlements','ledger-settlements',false,3000000,array['image/jpeg']);
+create policy ledger_receipts_select on storage.objects for select to authenticated using(bucket_id='ledger-settlements' and (storage.foldername(name))[1]=(select auth.uid()::text));
+create policy ledger_receipts_insert on storage.objects for insert to authenticated with check(bucket_id='ledger-settlements' and (storage.foldername(name))[1]=(select auth.uid()::text));
+create policy ledger_receipts_delete on storage.objects for delete to authenticated using(bucket_id='ledger-settlements' and (storage.foldername(name))[1]=(select auth.uid()::text));
