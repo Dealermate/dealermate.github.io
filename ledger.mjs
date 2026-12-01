@@ -3,14 +3,14 @@ import {categories,kstToday,monthShift,validateEntry,totals,calendarCells,calend
 const $=id=>document.getElementById(id),form=$('entryForm'),dialog=$('editor');
 const TABLE='ledger_entries',URL='https://crmeeegayzezeqhgkagx.supabase.co',KEY='sb_publishable_6wpAz2ELkD2Eh2ircwzVGw_78QKns9C';
 const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let owner=null,rows=[],loaded=false,version=0,busy=false,editing=null,recordId=null,selectedDay=null;
+let owner=null,rows=[],loaded=false,version=0,busy=false,editing=null,recordId=null,selectedDay=null,fixedRecords=[],fixedEditing=null,fixedMonth=null;
 const won=value=>BigInt(value).toLocaleString('ko-KR')+'원',status=text=>$('status').textContent=text;
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
 const photos=createReceiptManager({client,getOwner:()=>owner,isBusy:()=>busy});
 $('month').value=kstToday().slice(0,7);
 function month(){const m=$('month').value;return /^(19|[2-9]\d)\d{2}-(0[1-9]|1[0-2])$/.test(m)?m:kstToday().slice(0,7);}
-function lock(value){busy=value;form.inert=value;$('add').disabled=value||!owner||!loaded;$('refresh').disabled=value;$('month').disabled=value;}
-function clear(){selectedDay=null;$('calendar').replaceChildren();photos.set();rows=[];loaded=false;$('entries').replaceChildren(el('p',owner?'현황을 불러오는 중…':'홈에서 로그인하면 손익장부를 사용할 수 있습니다.','empty'));for(const id of ['incomeTotal','expenseTotal','netTotal'])$(id).textContent='—';$('monthHistory').replaceChildren();$('entryCount').textContent='0건';$('add').disabled=true;}
+function lock(value){busy=value;$('fixedCostsForm').inert=value;$('fixedCostsOpen').disabled=value||!owner||!loaded;form.inert=value;$('add').disabled=value||!owner||!loaded;$('refresh').disabled=value;$('month').disabled=value;}
+function clear(){fixedRecords=[];fixedEditing=null;fixedMonth=null;$('fixedCostsOpen').disabled=true;selectedDay=null;$('calendar').replaceChildren();photos.set();rows=[];loaded=false;$('entries').replaceChildren(el('p',owner?'현황을 불러오는 중…':'홈에서 로그인하면 손익장부를 사용할 수 있습니다.','empty'));for(const id of ['incomeTotal','expenseTotal','netTotal'])$(id).textContent='—';$('monthHistory').replaceChildren();$('entryCount').textContent='0건';$('add').disabled=true;}
 function paint(){
  if(!loaded)return;
  if(selectedDay&&!selectedDay.startsWith(month()))selectedDay=null;
@@ -51,19 +51,26 @@ function renderCalendar(){
 }
 $('allDays').onclick=()=>{if(!busy){selectedDay=null;paint();}};
 async function reload(){
- if(!client||!owner)return;const user=owner,request=++version;loaded=false;$('add').disabled=true;status('장부를 불러오는 중…');
+ if(!client||!owner)return;const user=owner,request=++version;loaded=false;$('add').disabled=true;$('fixedCostsOpen').disabled=true;status('장부를 불러오는 중…');
  try{
   const next=[];
   for(let offset=0;;offset+=500){
    const {data,error}=await client.from(TABLE).select('id,entry_date,kind,amount,category,title,car_number,memo,receipts,updated_at').eq('user_id',user).order('entry_date',{ascending:false}).order('id',{ascending:false}).range(offset,offset+499);
    if(request!==version||user!==owner)return;if(error)throw error;next.push(...data);if(data.length<500)break;
   }
-  rows=next;loaded=true;paint();$('add').disabled=busy;status('저장된 기록을 불러왔습니다.');
+  const costs=[];
+  for(let offset=0;;offset+=500){
+   const {data,error}=await client.from('ledger_fixed_costs').select('*').eq('user_id',user).order('month',{ascending:false}).range(offset,offset+499);
+   if(request!==version||user!==owner)return;if(error)throw error;costs.push(...data);if(data.length<500)break;
+  }
+  fixedRecords=costs;
+  for(const record of costs)for(let slot=1;slot<=4;slot++){const amount=Number(record['amount_'+slot]||0);if(amount>0)next.push({id:'fixed-'+record.month+'-'+slot,entry_date:record.month,kind:'expense',amount,category:'고정비',title:record['name_'+slot]||'고정비 '+slot,car_number:'',memo:'이달 고정비',fixedMonth:record.month.slice(0,7)});}
+  rows=next;loaded=true;paint();$('add').disabled=busy;$('fixedCostsOpen').disabled=busy;status('저장된 기록을 불러왔습니다.');
  }catch(error){if(request!==version||user!==owner)return;clear();status('장부를 불러오지 못했습니다. 새로고침을 눌러 주세요.');}
 }
 function setUser(id){
  if(id===owner){if(!id){$('loginNote').hidden=false;status('홈에서 로그인해 주세요.');}return;}owner=id;++version;clear();$('loginNote').hidden=!!id;
- if(dialog.open)dialog.close();editing=null;recordId=null;photos.set();
+ if(dialog.open)dialog.close();if($('fixedCostsDialog').open)$('fixedCostsDialog').close();editing=null;recordId=null;photos.set();
  if(id)setTimeout(reload,0);else status('홈에서 로그인해 주세요.');
 }
 function categoryOptions(value=''){
@@ -74,6 +81,7 @@ function categoryOptions(value=''){
  $('customCategoryField').hidden=select.value!=='__custom__';
 }
 function openEditor(row=null){
+ if(row?.fixedMonth){openFixedCosts(row.fixedMonth);return;}
  if(busy||!photos.ready()||!owner||!loaded)return;editing=row;photos.set(row?.receipts||[],row?.id);recordId=row?.id||crypto.randomUUID();form.reset();
  form.elements.kind.value=row?.kind||'income';
  const today=kstToday();form.elements.entry_date.value=row?.entry_date||selectedDay||(month()===today.slice(0,7)?today:month()+'-01');
@@ -117,3 +125,36 @@ else{
  const initial=authEvents;client.auth.getSession().then(({data,error})=>{if(initial!==authEvents)return;if(error){clear();status('로그인 확인에 실패했습니다. 홈에서 다시 로그인해 주세요.');return;}setUser(data?.session?.user?.id||null);if(!data?.session)setUser(null);}).catch(()=>{if(initial!==authEvents)return;clear();status('로그인 상태를 확인하지 못했습니다.');});
 }
 
+
+
+function fixedValues(){
+ const fields=$('fixedCostsForm').elements,values={};
+ for(let slot=1;slot<=4;slot++){
+  const raw=fields['amount_'+slot].value.trim();if(raw&&!/^[0-9,]+$/.test(raw))throw Error('고정비 금액은 0원 이상의 숫자로 입력해 주세요.');
+  const amount=raw?Number(raw.replace(/,/g,'')):0;if(!Number.isSafeInteger(amount)||amount<0||amount>999999999999)throw Error('고정비 금액을 확인해 주세요.');
+  const name=fields['name_'+slot].value.trim();if(name.length>100)throw Error('항목명은 100자 이내로 입력해 주세요.');if(amount&&!name)throw Error(slot+'번 항목명을 입력해 주세요.');
+  values['name_'+slot]=name;values['amount_'+slot]=amount;
+ }return values;
+}
+function fixedTotal(){try{const values=fixedValues();$('fixedCostsTotal').textContent=won([1,2,3,4].reduce((s,i)=>s+BigInt(values['amount_'+i]),0n));}catch{$('fixedCostsTotal').textContent='금액 확인';}}
+function openFixedCosts(target=month()){
+ if(busy||!owner||!loaded||!photos.ready())return;fixedMonth=target;fixedEditing=fixedRecords.find(row=>row.month===target+'-01')||null;
+ const fields=$('fixedCostsForm').elements,defaults=['사무실 비용','광고비','통신비','기타 고정비'];
+ for(let slot=1;slot<=4;slot++){fields['name_'+slot].value=fixedEditing?fixedEditing['name_'+slot]:defaults[slot-1];fields['amount_'+slot].value=fixedEditing?.['amount_'+slot]?Number(fixedEditing['amount_'+slot]).toLocaleString('ko-KR'):'';}
+ $('fixedCostsTitle').textContent=target.replace('-','년 ')+'월 고정비';$('fixedCostsStatus').textContent='';fixedTotal();$('fixedCostsDialog').showModal();
+}
+$('fixedCostsOpen').onclick=()=>openFixedCosts();
+$('fixedCostsClose').onclick=()=>{if(!busy)$('fixedCostsDialog').close();};
+$('fixedCostsDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+$('fixedCostsForm').addEventListener('input',e=>{if(e.target.name.startsWith('amount_')){const digits=e.target.value.replace(/\D/g,'').slice(0,12);e.target.value=digits?Number(digits).toLocaleString('ko-KR'):'';}fixedTotal();});
+$('fixedCostsForm').onsubmit=async e=>{
+ e.preventDefault();if(busy||!owner||!fixedMonth)return;const expected=owner,target=fixedMonth,previous=fixedEditing;let saved=false;
+ try{
+  const values=fixedValues();lock(true);$('fixedCostsStatus').textContent='고정비 저장 중…';await confirmUser(expected);
+  const payload={...values,updated_at:new Date().toISOString()};
+  const request=previous?client.from('ledger_fixed_costs').update(payload).eq('user_id',expected).eq('month',target+'-01').eq('updated_at',previous.updated_at):client.from('ledger_fixed_costs').insert({...payload,user_id:expected,month:target+'-01'});
+  const {data,error}=await request.select('month').single();if(error||!data)throw Error(error?.code==='23505'||error?.code==='PGRST116'?'다른 화면에서 고정비가 변경되었습니다. 새로고침 후 다시 열어 주세요.':error?.message||'고정비를 저장하지 못했습니다.');
+  saved=true;await confirmUser(expected);$('fixedCostsDialog').close();$('month').value=target;await reload();if(loaded&&owner===expected)status('고정비를 저장하고 월 순손익에 반영했습니다.');
+ }catch(error){if(owner===expected)$('fixedCostsStatus').textContent=saved?'저장은 완료됐습니다. 새로고침하여 확인해 주세요.':error.message||'저장하지 못했습니다.';}
+ finally{lock(false);}
+};
