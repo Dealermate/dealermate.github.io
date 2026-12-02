@@ -492,7 +492,7 @@ window.onRegistrationOcrResult=function(json){
 <div class="field"><label>대표자명</label><input data-k="representative"/></div><div class="field"><label>사업자번호</label><input data-k="businessNo"/></div>
 <div class="field span2"><label for="purchaseAddress">주소</label><div class="purchase-address-row"><input id="purchaseAddress" data-k="address"/><button type="button" class="smallbtn" onclick="openPurchaseAddressSearch()">주소 검색</button></div></div>
 <div class="field"><label>매입금액</label><input data-k="purchasePrice" inputmode="numeric" oninput="moneyInput(this)"/></div><div class="field"><label>한글 매입금액</label><input data-k="purchasePriceKor" placeholder="자동 입력"/></div>
-<div class="field"><label>예금주</label><input data-k="accountHolder"/></div><div class="field"><label for="purchaseBank">은행명</label><select id="purchaseBank" data-k="bank" onchange="directChoice(this)"><option value="">은행 선택</option>
+<div class="field"><label for="purchaseAccountHolder">예금주</label><select id="purchaseAccountHolder" data-k="accountHolder" onchange="purchaseAccountHolderChoice(this)"><option value="">예금주 선택</option><option value="(주)헤이딜러컴퍼니">(주)헤이딜러컴퍼니</option><option value="__direct__">직접입력</option></select><input class="direct-input" data-direct-for="accountHolder" aria-label="예금주 직접입력" placeholder="예금주 직접입력" style="display:none;margin-top:6px"/></div><div class="field"><label for="purchaseBank">은행명</label><select id="purchaseBank" data-k="bank" onchange="directChoice(this)"><option value="">은행 선택</option>
 <optgroup label="주요 은행"><option>KB국민은행</option><option>신한은행</option><option>우리은행</option><option>하나은행</option><option>NH농협은행</option><option>IBK기업은행</option><option>SC제일은행</option><option>한국씨티은행</option><option>Sh수협은행</option><option>KDB산업은행</option><option>iM뱅크</option></optgroup>
 <optgroup label="인터넷은행"><option>카카오뱅크</option><option>케이뱅크</option><option>토스뱅크</option></optgroup>
 <optgroup label="지역은행"><option>BNK부산은행</option><option>BNK경남은행</option><option>광주은행</option><option>전북은행</option><option>제주은행</option></optgroup>
@@ -698,6 +698,13 @@ async function initializePurchaseCloud(){
 
 const fields=()=>[...document.querySelectorAll('[data-k]')];
 function directInputFor(key){return document.querySelector('[data-direct-for="'+key+'"]')}
+function purchaseAccountHolderChoice(select){
+  if(select.value==='(주)헤이딜러컴퍼니'){
+    const bank=document.getElementById('purchaseBank');
+    if(bank)setStoredValue(bank,'우리은행');
+  }
+  directChoice(select);
+}
 function directChoice(sel){
   const inp=directInputFor(sel.dataset.k);
   if(inp){
