@@ -21,6 +21,7 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 .result{display:grid;grid-template-columns:1fr 1fr;gap:7px}.result div{background:#f6f8fb;border-radius:11px;padding:10px}.result span{display:block;font-size:9px;color:var(--muted);font-weight:800}.result b{display:block;font-size:14px;margin-top:4px}.result .main{background:#eaf8f2}.result .main b{color:var(--green);font-size:17px}
 .actions{display:flex;gap:7px;position:sticky;bottom:-14px;background:linear-gradient(transparent,var(--bg) 25%);padding:18px 0 4px}.actions .btn{flex:1}.danger{background:#fff0f0;color:#c94545;border:1px solid #ffd6d6}
 @media(max-width:520px){.app{padding:10px 10px 78px}header{margin-bottom:8px}h1{font-size:19px}.home{width:34px;height:34px}.tabs{margin-bottom:8px}.tab{padding:8px}.summary{gap:5px;margin-bottom:8px}.kpi{padding:9px 8px;border-radius:11px}.kpi b{font-size:13px}.toolbar{margin-bottom:6px}.btn{padding:9px 11px}.car{padding:11px}.carName{font-size:14px}.grid{gap:7px}}
+.fee-checks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.fee-check{font-size:10px;line-height:1.5;border-radius:7px;padding:5px 8px;background:#edf7f2;color:#247852}.fee-check.missing{background:#fff0ef;color:#bf4343}.fee-check.automatic{background:#edf3ff;color:#3c609c}.auction-help{font-size:10px;line-height:1.6;color:var(--muted);margin-top:6px}.meta{gap:8px;flex-wrap:wrap}
 </style></head><body><main class="app">
 <header><a class="home" href="index.html">‹</a><div><h1>매입관리</h1><div class="sub">차량 매입부터 판매까지 한눈에 관리</div></div></header>
 <div class="tabs"><button class="tab active" data-type="소매" onclick="setType('소매')">소매</button><button class="tab" data-type="경매" onclick="setType('경매')">경매</button></div>
@@ -59,12 +60,12 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 <div class="section"><h3>기타 비용</h3><div class="grid">
 <div class="field"><label>매입비</label><select id="purchaseFeeMode" onchange="calc()"><option value="include">포함 · 154,000원</option><option value="exclude">제외 · 0원</option></select></div><div class="field"><label>금액 입력 안내</label><span style="font-size:12px;color:var(--muted)">환급·차감 금액은 - 부호를 붙여 입력하세요.</span></div>
 <div class="field"><label>엔카광고</label><select id="encarMode" onchange="toggleOtherCost('encar')"><option value="none">선택안함</option><option value="auto">241,950원</option><option value="manual">직접입력</option></select><input id="encar" inputmode="numeric" oninput="liveMoneyFormat(this);calc()" style="display:none;margin-top:5px"></div>
-<div class="field"><label>헤딜수수료</label><input id="heyd" inputmode="numeric" oninput="liveMoneyFormat(this);calc()"></div>
+<div class="field"><label>헤이딜러 수수료</label><input id="heyd" inputmode="numeric" oninput="liveMoneyFormat(this);calc()"></div>
 <div class="field full"><label class="labelAdd"><span>소개수수료</span><button type="button" class="miniAdd" onclick="addCostRow('intro')" aria-label="소개수수료 추가">＋</button></label><div id="introRows"></div><input id="intro" type="hidden"></div>
 
 <div class="field full"><label class="labelAdd"><span>탁송료</span><button type="button" class="miniAdd" onclick="addCostRow('transport')" aria-label="탁송료 추가">＋</button></label><div id="transportRows"></div><input id="transport" type="hidden"></div>
 
-<div class="field"><label>경매 횟수</label><select id="auctionCount" onchange="calc()"><option value="0">선택안함</option><option value="1">1회차</option><option value="2">2회차</option><option value="3">3회차</option><option value="4">4회차</option><option value="5">5회차</option><option value="6">6회차</option><option value="7">7회차</option><option value="8">8회차</option><option value="9">9회차</option><option value="10">10회차</option><option value="11">11회차</option><option value="12">12회차</option><option value="13">13회차</option><option value="14">14회차</option><option value="15">15회차</option><option value="16">16회차</option><option value="17">17회차</option><option value="18">18회차</option><option value="19">19회차</option><option value="20">20회차</option></select></div><div class="field"><label>경매 비용</label><input id="auctionCost" readonly></div>
+<div class="field"><label>경매 횟수 · 판매중 금요일 자동 증가</label><select id="auctionCount" onchange="calc()"><option value="0">선택안함</option><option value="1">1회차</option><option value="2">2회차</option><option value="3">3회차</option><option value="4">4회차</option><option value="5">5회차</option><option value="6">6회차</option><option value="7">7회차</option><option value="8">8회차</option><option value="9">9회차</option><option value="10">10회차</option><option value="11">11회차</option><option value="12">12회차</option><option value="13">13회차</option><option value="14">14회차</option><option value="15">15회차</option><option value="16">16회차</option><option value="17">17회차</option><option value="18">18회차</option><option value="19">19회차</option><option value="20">20회차</option></select></div><div class="field"><label>경매 비용</label><input id="auctionCost" readonly><div class="auction-help">1회 33,000원 · 2~4회 회당 +22,000원<br>5회부터 회당 +44,000원</div></div>
 <div class="field"><label>오토마트</label><select id="automartStatus" onchange="calc()"><option value="미출품">미출품</option><option value="낙찰">낙찰</option><option value="유찰">유찰</option></select></div>
 <div class="field"><label>오토마트 비용</label><input id="automartCost" readonly></div>
 </div></div>
@@ -76,18 +77,27 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 <button id="transferBtn" class="btn transferBtn" style="display:none" onclick="transferToAuction()">경매로 이동</button><button id="transferRetailBtn" class="btn transferBtn" style="display:none" onclick="transferToRetail()">소매로 이동</button><div class="actions"><button id="deleteBtn" class="btn danger" style="display:none" onclick="removeRecord()">삭제</button><button class="btn primary" onclick="saveRecord()">저장</button></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="inventory-rules.js?v=1"></script>
 <script>
 const SUPABASE_URL='https://crmeeegayzezeqhgkagx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_6wpAz2ELkD2Eh2ircwzVGw_78QKns9C';
 const CLOUD_TABLE='inventory_records';
 let supabaseClient=null,currentCloudUser=null,cloudReady=false;
-const KEY='dealerInventory_v1';let currentType='소매',filter='판매중',editing=null;
+const KEY='dealerInventory_v1';let currentType='소매',filter='판매중',editing=null,editingAuctionCount=null;
 const ids=['type','status','carNo','origin','carName','carYear','buyDate','sellDate','buyPrice','sellPrice','note','inspectionMode','inspection','insurance','paintPanels','paintMode','paint','polishMode','polish','wheel','prepExtra','encarMode','encar','heyd','intro','acqTax','transport','auctionCount','automartStatus','compareUrl','purchaseFeeMode'];
 const moneyIds=['buyPrice','sellPrice','inspection','insurance','paint','polish','wheel','prepExtra','encar','heyd','intro','acqTax','transport'];
-function all(){try{return JSON.parse(localStorage.getItem(KEY)||'[]').map(r=>{if(r.type==='경매(오토마트)')r.type='경매';return r})}catch{return[]}}
+function all(){try{return JSON.parse(localStorage.getItem(KEY)||'[]').map(r=>{if(r.type==='경매(오토마트)')r.type='경매';return InventoryRules.progress(r)})}catch{return[]}}
 function put(a){localStorage.setItem(KEY,JSON.stringify(a))}
 function initCloud(){if(!window.supabase)return null;if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return supabaseClient}
-async function cloudUpsert(r){if(!cloudReady||!currentCloudUser)return;const {error}=await supabaseClient.from(CLOUD_TABLE).upsert({id:String(r.id),user_id:currentCloudUser.id,record:r,updated_at:new Date(r.updatedAt||Date.now()).toISOString()},{onConflict:'user_id,id'});if(error)console.warn('매입관리 저장 실패',error)}
+async function cloudUpsert(r){
+ if(!cloudReady||!currentCloudUser)return;
+ const owner=currentCloudUser.id,snapshot=JSON.stringify(r);
+ const {data,error}=await supabaseClient.from(CLOUD_TABLE).upsert({id:String(r.id),user_id:owner,record:r,updated_at:new Date(r.updatedAt||Date.now()).toISOString()},{onConflict:'user_id,id'}).select('record').single();
+ if(error){console.warn('매입관리 저장 실패',error);return;}
+ if(currentCloudUser?.id!==owner||!data?.record)return;
+ const records=all(),index=records.findIndex(x=>String(x.id)===String(r.id));
+ if(index>=0&&JSON.stringify(records[index])===snapshot){records[index]=data.record;put(records);render();}
+}
 async function cloudDelete(id){if(!cloudReady||!currentCloudUser)return;const {error}=await supabaseClient.from(CLOUD_TABLE).delete().eq('user_id',currentCloudUser.id).eq('id',String(id));if(error)console.warn('매입관리 삭제 실패',error)}
 async function loadCloud(){
  const c=initCloud();if(!c)return;
@@ -200,7 +210,9 @@ function loadCostRows(kind,items,legacyAmount){const box=document.getElementById
 function setType(t){currentType=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.type===t));render()}
 function setFilter(f){filter=f;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x.dataset.filter===f));render()}
 function days(r){let a=r.buyDate?new Date(r.buyDate+'T00:00:00'):null,b=r.sellDate?new Date(r.sellDate+'T00:00:00'):new Date();if(!a)return 0;return Math.max(1,Math.floor((b-a)/86400000)+1)}
-function computed(r){let d=days(r),bp=+r.buyPrice||0,rate=r.type==='소매'?.008:.013,interest=bp*rate/31*d,purchaseFee=r.purchaseFeeMode==='exclude'?0:(r.type==='경매'?204000:154000);let auction=0;if((+r.auctionCount||0)>0)auction=33000+Math.max(0,(+r.auctionCount-1))*22000;let automart=r.automartStatus==='낙찰'?((+r.sellPrice||0)*.022+121000):r.automartStatus==='유찰'?100000:0;let extra=['inspection','paint','polish','wheel','prepExtra','encar','heyd','intro','acqTax','transport'].reduce((s,k)=>s+(+r[k]||0),0)+auction+automart;let expense=interest+purchaseFee+extra;let taxableRepairs=(r.repairs||[]).reduce((sum,x)=>sum+(x.taxable?(+x.amount||0):0),0);let taxHandled=(+r.inspection||0)+(+r.encar||0)+(+r.heyd||0)+(+r.polish||0)+taxableRepairs;let taxBase=(+r.sellPrice||0)-bp-taxHandled;let marginTax=Math.max(0,taxBase*.133);let profit=(+r.sellPrice||0)-bp-expense-marginTax;return{d,interest,purchaseFee,auction,automart,expense,taxableRepairs,taxHandled,taxBase,marginTax,profit}}
+function computed(r){let d=days(r),bp=+r.buyPrice||0,rate=r.type==='소매'?.008:.013,interest=bp*rate/31*d,purchaseFee=r.purchaseFeeMode==='exclude'?0:(r.type==='경매'?204000:154000);let auction=InventoryRules.auctionFee(r.auctionCount);let automart=r.automartStatus==='낙찰'?((+r.sellPrice||0)*.022+121000):r.automartStatus==='유찰'?100000:0;let extra=['inspection','paint','polish','wheel','prepExtra','encar','heyd','intro','acqTax','transport'].reduce((s,k)=>s+(+r[k]||0),0)+auction+automart;let expense=interest+purchaseFee+extra;let taxableRepairs=(r.repairs||[]).reduce((sum,x)=>sum+(x.taxable?(+x.amount||0):0),0);let taxHandled=(+r.inspection||0)+(+r.encar||0)+(+r.heyd||0)+(+r.polish||0)+taxableRepairs;let taxBase=(+r.sellPrice||0)-bp-taxHandled;let marginTax=Math.max(0,taxBase*.133);let profit=(+r.sellPrice||0)-bp-expense-marginTax;return{d,interest,purchaseFee,auction,automart,expense,taxableRepairs,taxHandled,taxBase,marginTax,profit}}
+function feeCheckHtml(record){return '<div class="fee-checks" aria-label="비용 입력 확인">'+InventoryRules.feeChecks(record).map(item=>'<span class="fee-check '+(!item.entered?'missing':item.automatic?'automatic':'')+'">'+item.label+' · '+(!item.entered?'미입력':(item.automatic?'자동반영 ':'입력 ')+won(item.amount))+'</span>').join('')+'</div>';}
+function ensureAuctionCountOption(value){const select=document.getElementById('auctionCount'),count=Math.max(0,Math.floor(Number(value)||0));if(![...select.options].some(o=>o.value===String(count)))select.add(new Option(count+'회차',String(count)));}
 function render(){
  let q=document.getElementById('search').value.trim().toLowerCase(),records=all();
  let retailCount=records.filter(r=>r.type==='소매'&&r.status==='판매중').length;
@@ -212,7 +224,7 @@ function render(){
   let price=(+r.sellPrice||0)?Math.round((+r.sellPrice)/10000).toLocaleString()+'만원':'';
   let profit=(c.profit>=0?'+':'')+won(c.profit);
   let encar=r.type==='소매'?'<button type="button" class="btn primary quickEncar" data-encar-id="'+esc(r.id)+'">엔카</button>':'';
-  return '<article class="car" data-open-id="'+esc(r.id)+'"><div><div class="carTop"><span class="badge '+(r.status==='판매중'?'sale':'done')+'">'+r.status+'</span><span class="badge '+(r.type!=='소매'?'auction':'')+'">'+r.type+'</span></div><div class="carName">'+esc(r.carName||'차량명 없음')+'</div><div class="carNo">'+esc(r.carNo||'번호 없음')+'</div></div><div class="money"><b>'+short(+r.sellPrice||0)+'</b><small data-card-profit="'+esc(r.id)+'">'+((c.profit>=0?'+':'')+short(c.profit))+'</small></div><div class="quickTools"><div class="quickSell"><label>판매금액</label><input inputmode="numeric" data-sell-id="'+esc(r.id)+'" value="'+price+'" placeholder="예: 1000만원"><b class="quickProfit '+(c.profit<0?'minus':'')+'" data-quick-profit="'+esc(r.id)+'">'+profit+'</b></div>'+encar+'</div><div class="meta"><span>매입 '+(r.buyDate||'-')+warning+'</span><span>'+c.d+'일 · 원가 '+short((+r.buyPrice||0)+c.expense)+'</span></div></article>'
+  return '<article class="car" data-open-id="'+esc(r.id)+'"><div><div class="carTop"><span class="badge '+(r.status==='판매중'?'sale':'done')+'">'+r.status+'</span><span class="badge '+(r.type!=='소매'?'auction':'')+'">'+r.type+'</span>'+(String(r.type).startsWith('경매')?'<span class="badge auction">'+(Number(r.auctionCount)||0)+'회차</span>':'')+'</div><div class="carName">'+esc(r.carName||'차량명 없음')+'</div><div class="carNo">'+esc(r.carNo||'번호 없음')+'</div></div><div class="money"><b>'+short(+r.sellPrice||0)+'</b><small data-card-profit="'+esc(r.id)+'">'+((c.profit>=0?'+':'')+short(c.profit))+'</small></div>'+feeCheckHtml(r)+'<div class="quickTools"><div class="quickSell"><label>판매금액</label><input inputmode="numeric" data-sell-id="'+esc(r.id)+'" value="'+price+'" placeholder="예: 1000만원"><b class="quickProfit '+(c.profit<0?'minus':'')+'" data-quick-profit="'+esc(r.id)+'">'+profit+'</b></div>'+encar+'</div><div class="meta"><span>매입 '+(r.buyDate||'-')+warning+'</span><span>'+c.d+'일 · 원가 '+short((+r.buyPrice||0)+c.expense)+'</span></div></article>'
  }).join(''):'<div class="empty">등록된 차량이 없습니다.<br><b>＋ 등록</b>으로 첫 차량을 추가해보세요.</div>';
  bindQuickCardEvents();
 }
@@ -269,7 +281,7 @@ function renderPurchaseLinkedInfo(r){
  }
 }
 
-function openForm(id){editing=id||null;let r=id?all().find(x=>x.id===id):null;ids.forEach(k=>document.getElementById(k).value=r?.[k]??'');purchaseFeeMode.value=r?.purchaseFeeMode==='exclude'?'exclude':'include';updatePurchaseFeeLabel();if(!r){type.value=currentType;status.value='판매중';origin.value='국산';buyDate.value=new Date().toISOString().slice(0,10);inspectionMode.value=currentType==='경매'?'none':'auto';paintMode.value='auto';polishMode.value=currentType==='경매'?'none':'auto';encarMode.value=currentType==='경매'?'none':'auto';paintPanels.value='0';encar.value=currentType==='경매'?'':(241950).toLocaleString()+'원';auctionCount.value=currentType==='경매'?1:0;automartStatus.value='미출품'}else{inspectionMode.value=r.inspectionMode||'auto';paintMode.value=r.paintMode||'auto';polishMode.value=r.polishMode||'auto';encarMode.value=r.encarMode||'auto';automartStatus.value=r.automartStatus||'미출품'}moneyIds.forEach(k=>{let v=n(k);document.getElementById(k).value=v?v.toLocaleString()+'원':''});loadRepairs(r?.repairs||((+r?.prepExtra||0)?[{memo:'기존 상품화추가',amount:+r.prepExtra}]:[{}]));loadCostRows('intro',r?.introItems,+r?.intro||0);loadCostRows('transport',r?.transportItems,+r?.transport||0);renderPurchaseLinkedInfo(r);formTitle.textContent=r?'차량 수정':'차량 등록';deleteBtn.style.display=r?'block':'none';transferBtn.style.display=r&&r.type==='소매'?'block':'none';transferRetailBtn.style.display=r&&r.type!=='소매'?'block':'none';overlay.classList.add('show');applyAutoCosts();toggleOtherCost('encar');updateEncarCompareUI()}
+function openForm(id){editing=id||null;let r=id?all().find(x=>x.id===id):null;if(r)ensureAuctionCountOption(r.auctionCount);ids.forEach(k=>document.getElementById(k).value=r?.[k]??'');purchaseFeeMode.value=r?.purchaseFeeMode==='exclude'?'exclude':'include';updatePurchaseFeeLabel();if(!r){type.value=currentType;status.value='판매중';origin.value='국산';buyDate.value=new Date().toISOString().slice(0,10);inspectionMode.value=currentType==='경매'?'none':'auto';paintMode.value='auto';polishMode.value=currentType==='경매'?'none':'auto';encarMode.value=currentType==='경매'?'none':'auto';paintPanels.value='0';encar.value=currentType==='경매'?'':(241950).toLocaleString()+'원';auctionCount.value=currentType==='경매'?1:0;automartStatus.value='미출품'}else{inspectionMode.value=r.inspectionMode||'auto';paintMode.value=r.paintMode||'auto';polishMode.value=r.polishMode||'auto';encarMode.value=r.encarMode||'auto';automartStatus.value=r.automartStatus||'미출품'}editingAuctionCount=Number(auctionCount.value)||0;moneyIds.forEach(k=>{let v=n(k);document.getElementById(k).value=v?v.toLocaleString()+'원':''});loadRepairs(r?.repairs||((+r?.prepExtra||0)?[{memo:'기존 상품화추가',amount:+r.prepExtra}]:[{}]));loadCostRows('intro',r?.introItems,+r?.intro||0);loadCostRows('transport',r?.transportItems,+r?.transport||0);renderPurchaseLinkedInfo(r);formTitle.textContent=r?'차량 수정':'차량 등록';deleteBtn.style.display=r?'block':'none';transferBtn.style.display=r&&r.type==='소매'?'block':'none';transferRetailBtn.style.display=r&&r.type!=='소매'?'block':'none';overlay.classList.add('show');applyAutoCosts();toggleOtherCost('encar');updateEncarCompareUI()}
 function closeForm(){overlay.classList.remove('show')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('show')){e.preventDefault();e.stopPropagation()}});
 function isAndroidApp(){return !!(window.AndroidFile||window.AndroidPurchase||window.AndroidRegistrationOCR||window.AndroidExternal)}
@@ -287,13 +299,20 @@ function openEncarCompare(){
  if(window.AndroidExternal&&typeof window.AndroidExternal.openUrl==='function'){window.AndroidExternal.openUrl(url);return}
  window.open(url,'_blank','noopener,noreferrer');
 }
-function formData(){const old=editing?all().find(x=>x.id===editing):null;let r={...(old||{}),id:editing||('r'+Date.now()),updatedAt:Date.now()};ids.forEach(k=>r[k]=moneyIds.includes(k)||['paintPanels','auctionCount'].includes(k)?n(k):document.getElementById(k).value);r.repairs=repairData();r.prepExtra=r.repairs.reduce((a,x)=>a+x.amount,0);r.introItems=costRowsData('intro');r.transportItems=costRowsData('transport');r.intro=r.introItems.reduce((a,x)=>a+x.amount,0);r.transport=r.transportItems.reduce((a,x)=>a+x.amount,0);return r}
+function formData(){const old=editing?all().find(x=>x.id===editing):null;let r={...(old||{}),id:editing||('r'+Date.now()),updatedAt:Date.now()};ids.forEach(k=>r[k]=moneyIds.includes(k)||['paintPanels','auctionCount'].includes(k)?n(k):document.getElementById(k).value);r.repairs=repairData();r.prepExtra=r.repairs.reduce((a,x)=>a+x.amount,0);r.introItems=costRowsData('intro');r.transportItems=costRowsData('transport');r.intro=r.introItems.reduce((a,x)=>a+x.amount,0);r.transport=r.transportItems.reduce((a,x)=>a+x.amount,0);
+ delete r.auctionCountManualSet;
+ if(old&&String(r.type).startsWith('경매')&&Number(r.auctionCount)!==editingAuctionCount){r.auctionCountAsOf=InventoryRules.today();r.auctionCountManualSet=true;}
+ if(InventoryRules.active(r)){
+  if(!old||!InventoryRules.active(old)||Number(r.auctionCount)!==editingAuctionCount){r.auctionCountAsOf=InventoryRules.today();r.auctionCountManualSet=true;}
+  else{r.auctionCount=Number(old.auctionCount)||0;r.auctionCountAsOf=old.auctionCountAsOf;}
+ }
+ return r}
 function syncSellPrice(v){document.getElementById('sellPrice').value=String(v||'').replace(/[^0-9.-]/g,'');calc()}
 function calc(){let r=formData(),c=computed(r);/* 매입원가 = 매입금액 + 재고이자 + 매입비 + 상품화/기타/경매 등 전체비용 */let cost=(+r.buyPrice||0)+c.expense;document.getElementById('purchaseCost').value=cost?Math.round(cost).toLocaleString()+'원':'';document.getElementById('auctionCost').value=c.auction?Math.round(c.auction).toLocaleString()+'원':'0원';document.getElementById('automartCost').value=c.automart?Math.round(c.automart).toLocaleString()+'원':'0원';if(document.activeElement!==document.getElementById('sellPriceBottom'))document.getElementById('sellPriceBottom').value=(+r.sellPrice||0)?(+r.sellPrice).toLocaleString()+'원':'';document.getElementById('expectedProfit').value=(c.profit>=0?'+':'')+Math.round(c.profit).toLocaleString()+'원';document.getElementById('expectedProfit').classList.toggle('profitPlus',c.profit>=0);document.getElementById('expectedProfit').classList.toggle('profitMinus',c.profit<0);rDays.textContent=c.d+'일';rInterest.textContent=won(c.interest);rPurchaseFee.textContent=won(c.purchaseFee);rAuction.textContent=won(c.auction);rExpense.textContent=won(c.expense);rMarginTax.textContent=won(c.marginTax);rProfit.textContent=(c.profit>=0?'+':'')+won(c.profit)}
 function saveRecord(){let r=formData();if(!r.carNo&&!r.carName){alert('차량번호 또는 차량명을 입력해주세요.');return}let a=all(),i=a.findIndex(x=>x.id===r.id);if(i>=0)a[i]=r;else a.push(r);put(a);cloudUpsert(r);currentType=r.type==='소매'?'소매':'경매';closeForm();setType(currentType)}
 function transferToAuction(){
  if(!editing)return;let a=all(),idx=a.findIndex(x=>x.id===editing);if(idx<0)return;
- let r=formData();r.type='경매';r.status='판매중';r.sellDate='';r.sellPrice=0;r.auctionCount=(+r.auctionCount||1);r.updatedAt=Date.now();a[idx]=r;put(a);cloudUpsert(r);closeForm();currentType='경매';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.type==='경매'));render();
+ let r=formData();r.type='경매';r.status='판매중';r.sellDate='';r.sellPrice=0;r.auctionCount=(+r.auctionCount||1);r.auctionCountAsOf=InventoryRules.today();r.auctionCountManualSet=true;r.updatedAt=Date.now();a[idx]=r;put(a);cloudUpsert(r);closeForm();currentType='경매';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.type==='경매'));render();
 }
 function transferToRetail(){
  if(!editing)return;let a=all(),idx=a.findIndex(x=>x.id===editing);if(idx<0)return;
@@ -301,4 +320,8 @@ function transferToRetail(){
 }
 function removeRecord(){if(!editing||!confirm('이 차량 기록을 삭제할까요?'))return;const id=editing;put(all().filter(x=>x.id!==id));cloudDelete(id);closeForm();render()}
 render();loadCloud();
+let inventoryKstDate=InventoryRules.today();
+setInterval(()=>{const date=InventoryRules.today();if(date!==inventoryKstDate){inventoryKstDate=date;if(!overlay.classList.contains('show')){render();loadCloud();}}},60000);
+window.addEventListener('pageshow',()=>{if(!overlay.classList.contains('show')){render();loadCloud();}});
+
 </script></body></html>
