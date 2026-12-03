@@ -80,3 +80,35 @@ body.dark-mode #homeMenu .pc-link-setup{color:var(--muted)}
  #homeMenu .shortcut-app-icon{width:16px;height:16px}
  #homeMenu .home-row-copy strong{font-size:13px}
 }
+/* Smaller dashboard: four totals in one row, two visible vehicle rows. */
+#homeMenu .home-dashboard{padding:11px 12px;margin-bottom:13px;border-radius:11px}
+#homeMenu .dash-heading{gap:8px;margin-bottom:9px}
+#homeMenu .dash-kicker{display:none}
+#homeMenu .dash-heading h2{font-size:13px;margin:0}
+#homeMenu .dash-heading button{min-height:30px;padding:4px 8px;font-size:10px}
+#homeMenu .dash-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#homeMenu .dash-metric{padding:8px 7px;border-radius:8px}
+#homeMenu .dash-metric>span{font-size:10px;white-space:nowrap}
+#homeMenu .dash-metric>div{margin:4px 0 0;gap:4px}
+#homeMenu .dash-metric strong{font-size:23px;line-height:1.15}
+#homeMenu .dash-metric small{font-size:10px}
+#homeMenu .dash-metric p{display:none}
+#homeMenu .dash-stock{margin-top:9px;padding-top:9px}
+#homeMenu .dash-stock-heading{margin-bottom:5px;gap:6px}
+#homeMenu .dash-stock-heading h3{font-size:11px}
+#homeMenu .dash-stock-heading select{min-height:28px;padding:4px 6px;font-size:10px}
+#homeMenu .dash-stock-heading>a{font-size:9px}
+#homeMenu .dash-stock-list{max-height:88px}
+#homeMenu .dash-stock-row{padding:6px 2px;gap:9px}
+#homeMenu .dash-stock-info strong{font-size:11px}
+#homeMenu .dash-stock-info span{font-size:9px;margin-top:2px}
+#homeMenu .dash-days{font-size:12px}
+#homeMenu .dash-foot{margin-top:7px;gap:3px;font-size:9px}
+#homeMenu .dash-empty{font-size:11px;margin:8px 0}
+@media(max-width:720px){
+ #homeMenu .home-dashboard{padding:10px;margin-bottom:12px}
+ #homeMenu .dash-metric{padding:7px 5px}
+ #homeMenu .dash-metric>span{font-size:9px}
+ #homeMenu .dash-metric strong{font-size:21px}
+ #homeMenu .dash-stock-list{max-height:82px}
+}
