@@ -1,3 +1,4 @@
+import {extractTransportAddress} from './transport-address.mjs?v=1';
 import {buildMessage} from './transport-message.mjs?v=2';
 const $=id=>document.getElementById(id),form=$('requestForm');
 const DRAFT='dealermateTransportDraftV1',PLACES='dealermateTransportPlacesV1';
@@ -185,3 +186,23 @@ $('kakao').onclick=async()=>{
  await copy();
  status('문구를 복사해 카카오톡에 붙여넣어 주세요. 앱에서 바로 열려면 최신 APK로 업데이트해 주세요.');
 };
+
+for(const side of ['origin','destination']){
+ const address=form.elements[side+'Address'],detail=form.elements[side+'Detail'];
+ address.addEventListener('paste',event=>{
+  const text=event.clipboardData?.getData('text/plain');
+  if(!text)return;
+  const parsed=extractTransportAddress(text,side);if(!parsed)return;
+  event.preventDefault();
+  if(!parsed.found){status((side==='origin'?'출발지':'도착지')+' 주소를 찾지 못했습니다. 해당 주소를 복사해 붙여넣어 주세요.');return;}
+  if(parsed.address.length>address.maxLength||parsed.detail.length>detail.maxLength){status('주소 또는 상세 위치가 너무 깁니다. 필요한 주소 부분만 복사해 주세요.');return;}
+  const oldDetail=detail.value.trim();
+  const changeDetail=!!parsed.detail||(address.value.trim()!==parsed.address&&!!oldDetail);
+  if(changeDetail&&oldDetail&&oldDetail!==parsed.detail&&!confirm('기존 상세 위치를 붙여넣은 내용으로 바꿀까요?\n\n기존: '+oldDetail+'\n새 내용: '+(parsed.detail||'미기재'))){status('주소 붙여넣기를 취소했습니다.');return;}
+  address.value=parsed.address;
+  if(changeDetail)detail.value=parsed.detail;
+  address.setSelectionRange(address.value.length,address.value.length);
+  refresh();
+  status('주소를 정리했습니다.'+(parsed.detail?' 건물명·주차 위치는 상세 위치에 넣었습니다.':''));
+ });
+}
