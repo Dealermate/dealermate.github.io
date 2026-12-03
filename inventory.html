@@ -214,7 +214,7 @@ function computed(r){let d=days(r),bp=+r.buyPrice||0,rate=r.type==='소매'?.008
 function feeCheckHtml(record){
  const missing=InventoryRules.feeChecks(record).filter(item=>!item.entered);
  if(!missing.length)return '';
- return '<div class="fee-checks" aria-label="누락된 비용">'+missing.map(item=>'<span class="fee-check missing">'+item.label+' 누락</span>').join('')+'</div>';
+ return '<div class="fee-checks" aria-label="누락된 비용">'+missing.map(item=>'<span class="fee-check missing">'+(item.key==='encar'?'엔카광고비 확인':'헤이딜러수수료 확인')+'</span>').join('')+'</div>';
 }
 function ensureAuctionCountOption(value){const select=document.getElementById('auctionCount'),count=Math.max(0,Math.floor(Number(value)||0));if(![...select.options].some(o=>o.value===String(count)))select.add(new Option(count+'회차',String(count)));}
 function render(){
