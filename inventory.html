@@ -211,7 +211,11 @@ function setType(t){currentType=t;document.querySelectorAll('.tab').forEach(x=>x
 function setFilter(f){filter=f;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x.dataset.filter===f));render()}
 function days(r){let a=r.buyDate?new Date(r.buyDate+'T00:00:00'):null,b=r.sellDate?new Date(r.sellDate+'T00:00:00'):new Date();if(!a)return 0;return Math.max(1,Math.floor((b-a)/86400000)+1)}
 function computed(r){let d=days(r),bp=+r.buyPrice||0,rate=r.type==='소매'?.008:.013,interest=bp*rate/31*d,purchaseFee=r.purchaseFeeMode==='exclude'?0:(r.type==='경매'?204000:154000);let auction=InventoryRules.auctionFee(r.auctionCount);let automart=r.automartStatus==='낙찰'?((+r.sellPrice||0)*.022+121000):r.automartStatus==='유찰'?100000:0;let extra=['inspection','paint','polish','wheel','prepExtra','encar','heyd','intro','acqTax','transport'].reduce((s,k)=>s+(+r[k]||0),0)+auction+automart;let expense=interest+purchaseFee+extra;let taxableRepairs=(r.repairs||[]).reduce((sum,x)=>sum+(x.taxable?(+x.amount||0):0),0);let taxHandled=(+r.inspection||0)+(+r.encar||0)+(+r.heyd||0)+(+r.polish||0)+taxableRepairs;let taxBase=(+r.sellPrice||0)-bp-taxHandled;let marginTax=Math.max(0,taxBase*.133);let profit=(+r.sellPrice||0)-bp-expense-marginTax;return{d,interest,purchaseFee,auction,automart,expense,taxableRepairs,taxHandled,taxBase,marginTax,profit}}
-function feeCheckHtml(record){return '<div class="fee-checks" aria-label="비용 입력 확인">'+InventoryRules.feeChecks(record).map(item=>'<span class="fee-check '+(!item.entered?'missing':item.automatic?'automatic':'')+'">'+item.label+' · '+(!item.entered?'미입력':(item.automatic?'자동반영 ':'입력 ')+won(item.amount))+'</span>').join('')+'</div>';}
+function feeCheckHtml(record){
+ const missing=InventoryRules.feeChecks(record).filter(item=>!item.entered);
+ if(!missing.length)return '';
+ return '<div class="fee-checks" aria-label="누락된 비용">'+missing.map(item=>'<span class="fee-check missing">'+item.label+' 누락</span>').join('')+'</div>';
+}
 function ensureAuctionCountOption(value){const select=document.getElementById('auctionCount'),count=Math.max(0,Math.floor(Number(value)||0));if(![...select.options].some(o=>o.value===String(count)))select.add(new Option(count+'회차',String(count)));}
 function render(){
  let q=document.getElementById('search').value.trim().toLowerCase(),records=all();
