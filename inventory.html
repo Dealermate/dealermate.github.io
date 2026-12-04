@@ -22,11 +22,12 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 .actions{display:flex;gap:7px;position:sticky;bottom:-14px;background:linear-gradient(transparent,var(--bg) 25%);padding:18px 0 4px}.actions .btn{flex:1}.danger{background:#fff0f0;color:#c94545;border:1px solid #ffd6d6}
 @media(max-width:520px){.app{padding:10px 10px 78px}header{margin-bottom:8px}h1{font-size:19px}.home{width:34px;height:34px}.tabs{margin-bottom:8px}.tab{padding:8px}.summary{gap:5px;margin-bottom:8px}.kpi{padding:9px 8px;border-radius:11px}.kpi b{font-size:13px}.toolbar{margin-bottom:6px}.btn{padding:9px 11px}.car{padding:11px}.carName{font-size:14px}.grid{gap:7px}}
 .fee-checks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.fee-check{font-size:10px;line-height:1.5;border-radius:7px;padding:5px 8px;background:#edf7f2;color:#247852}.fee-check.missing{background:#fff0ef;color:#bf4343}.fee-check.automatic{background:#edf3ff;color:#3c609c}.auction-help{font-size:10px;line-height:1.6;color:var(--muted);margin-top:6px}.meta{gap:8px;flex-wrap:wrap}
+.purchase-picker{width:min(680px,calc(100vw - 24px));max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;color:var(--text)}.purchase-picker::backdrop,#purchaseInventoryDialog::backdrop{background:#101b3077}.picker-head,.picker-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}.picker-head h2{margin:0;font-size:17px}.picker-hint,#inventoryPurchaseListStatus{font-size:12px;line-height:1.6;color:var(--muted)}.picker-controls input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;font-size:12px}.picker-filter{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12px}.picker-filter input{width:17px;height:17px}.picker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.picker-row strong{display:block;font-size:13px;overflow-wrap:anywhere}.picker-row p{font-size:11px;color:var(--muted);margin:5px 0 0}.picker-row button{font-size:11px;flex-shrink:0}.picker-row button:disabled{opacity:.5;cursor:default}#purchaseInventoryDialog .smallbtn{font:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:9px 12px;color:var(--text);text-decoration:none;font-size:12px}.toolbar{flex-wrap:wrap}.toolbar .search{min-width:140px}#inventoryPurchaseListOpen{font-size:12px}@media(max-width:520px){.picker-row{padding:10px}.picker-row button{padding:8px}.toolbar .search{flex-basis:100%}}
 </style></head><body><main class="app">
 <header><a class="home" href="index.html">‹</a><div><h1>매입관리</h1><div class="sub">차량 매입부터 판매까지 한눈에 관리</div></div></header>
 <div class="tabs"><button class="tab active" data-type="소매" onclick="setType('소매')">소매</button><button class="tab" data-type="경매" onclick="setType('경매')">경매</button></div>
 <section class="summary inventoryCounts"><div class="kpi"><span>소매차량</span><b id="kRetailCount">0대</b></div><div class="kpi"><span>경매차량</span><b id="kAuctionCount">0대</b></div></section>
-<div class="toolbar"><input id="search" class="search" placeholder="차량번호 · 차량명 검색" oninput="render()"><button class="btn primary" onclick="openForm()">＋ 등록</button></div>
+<div class="toolbar"><input id="search" class="search" placeholder="차량번호 · 차량명 검색" oninput="render()"><button type="button" class="btn ghost" id="inventoryPurchaseListOpen">품의서 불러오기</button><button class="btn primary" onclick="openForm()">＋ 등록</button></div>
 <div class="filters"><button class="chip active" data-filter="판매중" onclick="setFilter('판매중')">판매중</button><button class="chip" data-filter="완료" onclick="setFilter('완료')">완료</button></div>
 <section id="list" class="list"></section>
 </main>
@@ -328,4 +329,24 @@ let inventoryKstDate=InventoryRules.today();
 setInterval(()=>{const date=InventoryRules.today();if(date!==inventoryKstDate){inventoryKstDate=date;if(!overlay.classList.contains('show')){render();loadCloud();}}},60000);
 window.addEventListener('pageshow',()=>{if(!overlay.classList.contains('show')){render();loadCloud();}});
 
+</script><dialog id="inventoryPurchaseListDialog" class="purchase-picker" aria-labelledby="inventoryPurchaseListTitle">
+<div class="picker-head"><h2 id="inventoryPurchaseListTitle">저장된 품의서에서 등록</h2><button type="button" id="inventoryPurchaseListClose" class="btn ghost">닫기</button></div>
+<p class="picker-hint">저장된 품의서를 골라 매입관리에 등록하세요. 원래 품의서와 첨부 서류는 유지됩니다.</p>
+<div class="picker-controls"><input type="search" id="inventoryPurchaseListSearch" placeholder="차량번호 · 차량명 검색" aria-label="품의서 검색"><button type="button" id="inventoryPurchaseListReload" class="btn ghost">새로고침</button></div>
+<label class="picker-filter"><input type="checkbox" id="inventoryPurchaseOnlyMissing" checked> 매입관리 미등록만 보기</label>
+<p id="inventoryPurchaseListStatus" role="status"></p><div id="inventoryPurchaseListRows"></div>
+</dialog>
+<button type="button" id="purchaseInventoryOpen" hidden>선택 품의서 등록</button>
+<p id="inventoryPurchaseImportStatus" role="status" style="max-width:1050px;margin:0 auto;padding:0 14px;font-size:12px;color:#637187"></p>
+<dialog id="purchaseInventoryDialog" style="width:min(520px,calc(100vw - 24px));max-height:88dvh;overflow:auto;border:1px solid #dfe4ea;border-radius:16px;padding:20px;color:#172033;background:#fff">
+<h2 style="font-size:18px;margin:0 0 14px">매입관리에 등록</h2>
+<p id="purchaseInventorySummary" style="white-space:pre-line;font-size:13px;line-height:1.8"></p>
+<div class="grid"><div class="field"><label for="purchaseInventoryType">소매 / 경매</label><select id="purchaseInventoryType"><option value="">선택해 주세요</option><option>소매</option><option>경매</option></select></div><div class="field"><label for="purchaseInventoryOrigin">국산 / 수입</label><select id="purchaseInventoryOrigin"><option value="">선택해 주세요</option><option>국산</option><option>수입</option></select></div></div>
+<p style="font-size:12px;line-height:1.6;color:#637187">품의서와 매입차량을 함께 저장합니다. 같은 차량이 있으면 갱신 여부를 확인합니다.</p>
+<p id="purchaseInventoryStatus" role="status" aria-live="polite" style="font-size:12px;white-space:pre-line"></p>
+<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" id="purchaseInventoryCancel" class="smallbtn">취소</button><button type="button" id="purchaseInventorySubmit" class="smallbtn" style="background:#315f91;color:white">확정 등록</button></div>
+</dialog>
+<script type="module">
+import {createInventoryPurchasePicker} from './inventory-purchase-picker.mjs?v=1';
+createInventoryPurchasePicker({getClient:initCloud,onInventoryChanged:()=>render()});
 </script></body></html>
