@@ -66,7 +66,7 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 
 <div class="field full"><label class="labelAdd"><span>탁송료</span><button type="button" class="miniAdd" onclick="addCostRow('transport')" aria-label="탁송료 추가">＋</button></label><div id="transportRows"></div><input id="transport" type="hidden"></div>
 
-<div class="field"><label>경매 횟수 · 판매중 금요일 자동 증가</label><select id="auctionCount" onchange="calc()"><option value="0">선택안함</option><option value="1">1회차</option><option value="2">2회차</option><option value="3">3회차</option><option value="4">4회차</option><option value="5">5회차</option><option value="6">6회차</option><option value="7">7회차</option><option value="8">8회차</option><option value="9">9회차</option><option value="10">10회차</option><option value="11">11회차</option><option value="12">12회차</option><option value="13">13회차</option><option value="14">14회차</option><option value="15">15회차</option><option value="16">16회차</option><option value="17">17회차</option><option value="18">18회차</option><option value="19">19회차</option><option value="20">20회차</option></select></div><div class="field"><label>경매 비용</label><input id="auctionCost" readonly><div class="auction-help">1회 33,000원 · 2~4회 회당 +22,000원<br>5회부터 회당 +44,000원</div></div>
+<div class="field"><label>경매 횟수 · 등록 다음 주 금요일부터 자동 증가</label><select id="auctionCount" onchange="calc()"><option value="0">선택안함</option><option value="1">1회차</option><option value="2">2회차</option><option value="3">3회차</option><option value="4">4회차</option><option value="5">5회차</option><option value="6">6회차</option><option value="7">7회차</option><option value="8">8회차</option><option value="9">9회차</option><option value="10">10회차</option><option value="11">11회차</option><option value="12">12회차</option><option value="13">13회차</option><option value="14">14회차</option><option value="15">15회차</option><option value="16">16회차</option><option value="17">17회차</option><option value="18">18회차</option><option value="19">19회차</option><option value="20">20회차</option></select></div><div class="field"><label>경매 비용</label><input id="auctionCost" readonly><div class="auction-help">1회 33,000원 · 2~4회 회당 +22,000원<br>5회부터 회당 +44,000원</div></div>
 <div class="field"><label>오토마트</label><select id="automartStatus" onchange="calc()"><option value="미출품">미출품</option><option value="낙찰">낙찰</option><option value="유찰">유찰</option></select></div>
 <div class="field"><label>오토마트 비용</label><input id="automartCost" readonly></div>
 </div></div>
@@ -78,7 +78,7 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 <button id="transferBtn" class="btn transferBtn" style="display:none" onclick="transferToAuction()">경매로 이동</button><button id="transferRetailBtn" class="btn transferBtn" style="display:none" onclick="transferToRetail()">소매로 이동</button><div class="actions"><button id="deleteBtn" class="btn danger" style="display:none" onclick="removeRecord()">삭제</button><button class="btn primary" onclick="saveRecord()">저장</button></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="inventory-rules.js?v=1"></script>
+<script src="inventory-rules.js?v=2"></script>
 <script>
 const SUPABASE_URL='https://crmeeegayzezeqhgkagx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_6wpAz2ELkD2Eh2ircwzVGw_78QKns9C';
@@ -306,9 +306,9 @@ function openEncarCompare(){
 }
 function formData(){const old=editing?all().find(x=>x.id===editing):null;let r={...(old||{}),id:editing||('r'+Date.now()),updatedAt:Date.now()};ids.forEach(k=>r[k]=moneyIds.includes(k)||['paintPanels','auctionCount'].includes(k)?n(k):document.getElementById(k).value);r.repairs=repairData();r.prepExtra=r.repairs.reduce((a,x)=>a+x.amount,0);r.introItems=costRowsData('intro');r.transportItems=costRowsData('transport');r.intro=r.introItems.reduce((a,x)=>a+x.amount,0);r.transport=r.transportItems.reduce((a,x)=>a+x.amount,0);
  delete r.auctionCountManualSet;
- if(old&&String(r.type).startsWith('경매')&&Number(r.auctionCount)!==editingAuctionCount){r.auctionCountAsOf=InventoryRules.today();r.auctionCountManualSet=true;}
+ if(old&&String(r.type).startsWith('경매')&&Number(r.auctionCount)!==editingAuctionCount){r.auctionCountAsOf=InventoryRules.registrationFriday();r.auctionCountManualSet=true;}
  if(InventoryRules.active(r)){
-  if(!old||!InventoryRules.active(old)||Number(r.auctionCount)!==editingAuctionCount){r.auctionCountAsOf=InventoryRules.today();r.auctionCountManualSet=true;}
+  if(!old||!InventoryRules.active(old)||Number(r.auctionCount)!==editingAuctionCount){r.auctionCountAsOf=InventoryRules.registrationFriday();r.auctionCountManualSet=true;}
   else{r.auctionCount=Number(old.auctionCount)||0;r.auctionCountAsOf=old.auctionCountAsOf;}
  }
  return r}
@@ -317,7 +317,7 @@ function calc(){let r=formData(),c=computed(r);/* 매입원가 = 매입금액 + 
 function saveRecord(){let r=formData();if(!r.carNo&&!r.carName){alert('차량번호 또는 차량명을 입력해주세요.');return}let a=all(),i=a.findIndex(x=>x.id===r.id);if(i>=0)a[i]=r;else a.push(r);put(a);cloudUpsert(r);currentType=r.type==='소매'?'소매':'경매';closeForm();setType(currentType)}
 function transferToAuction(){
  if(!editing)return;let a=all(),idx=a.findIndex(x=>x.id===editing);if(idx<0)return;
- let r=formData();r.type='경매';r.status='판매중';r.sellDate='';r.sellPrice=0;r.auctionCount=(+r.auctionCount||1);r.auctionCountAsOf=InventoryRules.today();r.auctionCountManualSet=true;r.updatedAt=Date.now();a[idx]=r;put(a);cloudUpsert(r);closeForm();currentType='경매';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.type==='경매'));render();
+ let r=formData();r.type='경매';r.status='판매중';r.sellDate='';r.sellPrice=0;r.auctionCount=(+r.auctionCount||1);r.auctionCountAsOf=InventoryRules.registrationFriday();r.auctionCountManualSet=true;r.updatedAt=Date.now();a[idx]=r;put(a);cloudUpsert(r);closeForm();currentType='경매';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.type==='경매'));render();
 }
 function transferToRetail(){
  if(!editing)return;let a=all(),idx=a.findIndex(x=>x.id===editing);if(idx<0)return;
