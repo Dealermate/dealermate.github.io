@@ -47,7 +47,7 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 <div id="encarUrlEditor" class="compareLinkRow"><input id="compareUrl" placeholder="PC에서 엔카 검색결과 URL 붙여넣기"><button type="button" class="btn primary compareOpenBtn" onclick="openEncarCompare()">열기</button></div>
 <button id="encarCompareOnlyBtn" type="button" class="btn primary" style="width:100%;display:none" onclick="openEncarCompare()">엔카 가격비교</button>
 <div class="encarHint" style="margin-top:6px">PC에서 검색결과 URL을 한 번 저장하면 앱에서는 가격비교 버튼만 사용합니다.</div>
-</div></div>
+</div></div></div>
 <div class="section"><h3>상품화 비용</h3><div class="grid">
 <div class="field"><label>성능비</label><select id="inspectionMode" onchange="toggleCostInput('inspection')"><option value="none">선택안함</option><option value="auto">35,000원</option><option value="manual">직접입력</option></select><input id="inspection" inputmode="numeric" oninput="liveMoneyFormat(this);calc()" style="display:none;margin-top:5px"></div>
 <div class="field"><label>성능보험비</label><input id="insurance" inputmode="numeric" oninput="liveMoneyFormat(this);calc()"></div>
@@ -347,6 +347,6 @@ window.addEventListener('pageshow',()=>{if(!overlay.classList.contains('show')){
 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" id="purchaseInventoryCancel" class="smallbtn">취소</button><button type="button" id="purchaseInventorySubmit" class="smallbtn" style="background:#315f91;color:white">확정 등록</button></div>
 </dialog>
 <script type="module">
-import {createInventoryPurchasePicker} from './inventory-purchase-picker.mjs?v=1';
+import {createInventoryPurchasePicker} from './inventory-purchase-picker.mjs?v=2';
 createInventoryPurchasePicker({getClient:initCloud,onInventoryChanged:()=>render()});
 </script></body></html>

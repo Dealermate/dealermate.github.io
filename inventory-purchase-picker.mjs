@@ -3,6 +3,10 @@ export const normalizeCarNumber=value=>String(value||'').replace(/\s/g,'').toUpp
 export function purchaseIsRegistered(doc,ids,plates){const number=normalizeCarNumber(doc.car_no);return ids.has(String(doc.id))||!!number&&plates.has(number);}
 export function createInventoryPurchasePicker({getClient,onInventoryChanged}){
  const $=id=>document.getElementById(id),dialog=$('inventoryPurchaseListDialog');
+ // Native modal dialogs must not live inside the hidden vehicle editor.
+ document.body.append(dialog,$('purchaseInventoryDialog'));
+ const importStatus=$('inventoryPurchaseImportStatus');
+ if(importStatus.closest('#overlay'))document.querySelector('main.app').append(importStatus);
  let documents=[],registeredIds=new Set(),registeredPlates=new Set(),chosen=null,owner=null,requestVersion=0,selecting=false,loading=false;
  async function user(){const client=getClient();if(!client)throw Error('저장 서비스를 불러오지 못했습니다.');const {data,error}=await client.auth.getSession();if(error)throw error;return data?.session?.user||null;}
  const registration=createPurchaseInventoryRegistration({getClient,getUser:user,
