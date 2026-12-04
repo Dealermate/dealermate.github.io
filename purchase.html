@@ -304,6 +304,16 @@ body.purchase-exporting .paper{padding:5mm!important}
  .paper{padding:5mm!important}
  #purchaseCloudStatus,#purchaseInventoryDialog,#purchaseAddressDialog{display:none!important}
 }
+/* Keep the full VIN on one line in preview, print and exported files. */
+.sheet [data-p="vin"]{
+ font-family:Arial,sans-serif!important;
+ font-size:9.3px!important;
+ font-weight:700!important;
+ letter-spacing:0!important;
+ white-space:nowrap!important;
+ overflow-wrap:normal!important;
+ word-break:normal!important;
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -741,6 +751,20 @@ function showTab(t){let f=t==='form';document.getElementById('formView').style.d
 function fitPurchaseSheet(){
  const paper=document.getElementById('paper'),sheet=paper?.querySelector('.sheet');
  if(!paper||!sheet||!paper.offsetWidth||!sheet.offsetWidth)return;
+ const vin=sheet.querySelector('[data-p="vin"]');
+ if(vin){
+  vin.style.removeProperty('font-size');
+  const range=document.createRange();range.selectNodeContents(vin);
+  const textWidth=range.getBoundingClientRect().width;
+  const cellStyle=getComputedStyle(vin);
+  const available=vin.clientWidth-parseFloat(cellStyle.paddingLeft)-parseFloat(cellStyle.paddingRight)-2;
+  // Range measurements include the sheet's transform; compare in local CSS pixels.
+  const sheetScale=sheet.getBoundingClientRect().width/sheet.offsetWidth;
+  if(textWidth>0&&available>0&&sheetScale>0){
+   const size=parseFloat(cellStyle.fontSize);
+   vin.style.setProperty('font-size',Math.min(size,size*available/(textWidth/sheetScale))+'px','important');
+  }
+ }
  const style=getComputedStyle(paper);
  const width=paper.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
  const height=paper.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
