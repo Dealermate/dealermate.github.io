@@ -157,7 +157,7 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 <button id="transferBtn" class="btn transferBtn" style="display:none" onclick="transferToAuction()">경매로 이동</button><button id="transferRetailBtn" class="btn transferBtn" style="display:none" onclick="transferToRetail()">소매로 이동</button><div class="actions"><button id="deleteBtn" class="btn danger" style="display:none" onclick="removeRecord()">삭제</button><button class="btn primary" onclick="saveRecord()">저장</button></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="inventory-rules.js?v=2"></script>
+<script src="inventory-rules.js?v=3"></script>
 <script>
 const SUPABASE_URL='https://crmeeegayzezeqhgkagx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_6wpAz2ELkD2Eh2ircwzVGw_78QKns9C';
@@ -322,13 +322,14 @@ function inventoryFeeStatusHtml(record){
  }).join('')+'</span>';
 }
 
+function formatInventoryProfit(value){const amount=Math.trunc((Number(value)||0)/10000);return(amount>0?'+':'')+amount.toLocaleString('ko-KR')+'만원';}
 function inventoryRowHtml(r){
  const c=computed(r),id=esc(r.id),auction=String(r.type).startsWith('경매');
  const holding=auction?(Number(r.auctionCount)||0)+'회차':c.d+'일';
  const price=(+r.sellPrice||0)?Math.round((+r.sellPrice)/10000).toLocaleString()+'만원':'';
- const profit=(c.profit>=0?'+':'')+won(c.profit);
- const profitLabel=(c.profit>=0?'+':'')+(Math.round(c.profit/100)/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+'만원';
- return '<details class="inventory-row" data-inventory-id="'+id+'"'+(expandedInventoryIds.has(String(r.id))?' open':'')+'>'+
+ const profit=formatInventoryProfit(c.profit);
+ const profitLabel=formatInventoryProfit(c.profit);
+ return '<details class="inventory-row" name="inventory-vehicle" data-inventory-id="'+id+'"'+(expandedInventoryIds.has(String(r.id))?' open':'')+'>'+
  '<summary aria-label="'+esc((r.carName||'차량명 없음')+' '+(r.carNo||''))+'">'+
  '<span class="inventory-identity"><span class="inventory-name">'+esc(r.carName||'차량명 없음')+'</span><span class="inventory-sub">'+esc(r.carNo||'번호 없음')+'<span class="inventory-mobile-meta"> · '+esc(r.type)+' · '+holding+'</span></span></span>'+
  inventoryFeeStatusHtml(r)+'<span class="inventory-kind">'+esc(r.type)+'</span><span class="inventory-holding '+(!auction&&r.status==='판매중'&&c.d>90?'overdue':'')+'">'+holding+'</span>'+
@@ -341,7 +342,7 @@ function inventoryRowHtml(r){
 }
 
 function bindQuickCardEvents(){
- document.querySelectorAll('details[data-inventory-id]').forEach(row=>row.addEventListener('toggle',()=>{if(!row.isConnected)return;const id=row.dataset.inventoryId;if(row.open)expandedInventoryIds.add(id);else expandedInventoryIds.delete(id);}));
+ document.querySelectorAll('details[data-inventory-id]').forEach(row=>row.addEventListener('toggle',()=>{if(!row.isConnected)return;const id=row.dataset.inventoryId;if(row.open){expandedInventoryIds.clear();expandedInventoryIds.add(id);document.querySelectorAll('details[data-inventory-id]').forEach(other=>{if(other!==row)other.open=false;});}else expandedInventoryIds.delete(id);}));
  document.querySelectorAll('button[data-edit-id]').forEach(btn=>btn.addEventListener('click',()=>openForm(btn.dataset.editId)));
  const stop=e=>e.stopPropagation();
  document.querySelectorAll('input[data-sell-id]').forEach(el=>{
@@ -367,8 +368,8 @@ function quickSellPrice(id,el){
  let a=all(),i=a.findIndex(x=>String(x.id)===String(id));if(i<0)return;
  let r=a[i];r.sellPrice=man*10000;r.updatedAt=Date.now();a[i]=r;put(a);cloudUpsert(r);
  let c=computed(r),full=document.querySelector('[data-quick-profit="'+CSS.escape(String(id))+'"]'),small=document.querySelector('[data-card-profit="'+CSS.escape(String(id))+'"]');
- if(full){full.textContent=(c.profit>=0?'+':'')+won(c.profit);full.classList.toggle('minus',c.profit<0)}
- if(small){small.textContent=(c.profit>=0?'+':'')+(Math.round(c.profit/100)/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+'만원';small.classList.toggle('minus',c.profit<0)}
+ if(full){full.textContent=formatInventoryProfit(c.profit);full.classList.toggle('minus',c.profit<0)}
+ if(small){small.textContent=formatInventoryProfit(c.profit);small.classList.toggle('minus',c.profit<0)}
  const card=el.closest('details');
  if(card){
   card.querySelector('[data-card-expense]').textContent=won(c.expense);
@@ -403,7 +404,7 @@ function renderPurchaseLinkedInfo(r){
  }
 }
 
-function openForm(id){editing=id||null;let r=id?all().find(x=>x.id===id):null;if(r)ensureAuctionCountOption(r.auctionCount);ids.forEach(k=>document.getElementById(k).value=r?.[k]??'');purchaseFeeMode.value=r?.purchaseFeeMode==='exclude'?'exclude':'include';updatePurchaseFeeLabel();if(!r){type.value=currentType;status.value='판매중';origin.value='국산';buyDate.value=new Date().toISOString().slice(0,10);inspectionMode.value=currentType==='경매'?'none':'auto';paintMode.value='auto';polishMode.value=currentType==='경매'?'none':'auto';encarMode.value=currentType==='경매'?'none':'auto';paintPanels.value='0';encar.value=currentType==='경매'?'':(241950).toLocaleString()+'원';auctionCount.value=currentType==='경매'?1:0;automartStatus.value='미출품'}else{inspectionMode.value=r.inspectionMode||'auto';paintMode.value=r.paintMode||'auto';polishMode.value=r.polishMode||'auto';encarMode.value=r.encarMode||'auto';automartStatus.value=r.automartStatus||'미출품'}editingAuctionCount=Number(auctionCount.value)||0;moneyIds.forEach(k=>{let v=n(k);document.getElementById(k).value=v?v.toLocaleString()+'원':''});loadRepairs(r?.repairs||((+r?.prepExtra||0)?[{memo:'기존 상품화추가',amount:+r.prepExtra}]:[{}]));loadCostRows('intro',r?.introItems,+r?.intro||0);loadCostRows('transport',r?.transportItems,+r?.transport||0);renderPurchaseLinkedInfo(r);formTitle.textContent=r?'차량 수정':'차량 등록';deleteBtn.style.display=r?'block':'none';transferBtn.style.display=r&&r.type==='소매'?'block':'none';transferRetailBtn.style.display=r&&r.type!=='소매'?'block':'none';overlay.classList.add('show');applyAutoCosts();toggleOtherCost('encar');updateEncarCompareUI()}
+function openForm(id){editing=id||null;let r=id?all().find(x=>x.id===id):null;if(r)ensureAuctionCountOption(r.auctionCount);ids.forEach(k=>document.getElementById(k).value=r?.[k]??'');purchaseFeeMode.value=r?.purchaseFeeMode==='exclude'?'exclude':'include';updatePurchaseFeeLabel();if(!r){type.value=currentType;status.value='판매중';origin.value='국산';buyDate.value=new Date().toISOString().slice(0,10);inspectionMode.value=currentType==='경매'?'none':'auto';paintMode.value='auto';polishMode.value=currentType==='경매'?'none':'auto';encarMode.value=currentType==='경매'?'none':'auto';paintPanels.value='0';encar.value=currentType==='경매'?'':(241950).toLocaleString()+'원';auctionCount.value=currentType==='경매'?1:0;automartStatus.value='미출품'}else{inspectionMode.value=r.inspectionMode||'auto';paintMode.value=r.paintMode||'auto';polishMode.value=r.polishMode||'auto';encarMode.value=r.encarMode||'auto';automartStatus.value=r.automartStatus||'미출품'}editingAuctionCount=Number(auctionCount.value)||0;moneyIds.forEach(k=>{let v=n(k);document.getElementById(k).value=v?v.toLocaleString()+'원':(k==='heyd'&&r?.heydEntered===true?'0원':'')});loadRepairs(r?.repairs||((+r?.prepExtra||0)?[{memo:'기존 상품화추가',amount:+r.prepExtra}]:[{}]));loadCostRows('intro',r?.introItems,+r?.intro||0);loadCostRows('transport',r?.transportItems,+r?.transport||0);renderPurchaseLinkedInfo(r);formTitle.textContent=r?'차량 수정':'차량 등록';deleteBtn.style.display=r?'block':'none';transferBtn.style.display=r&&r.type==='소매'?'block':'none';transferRetailBtn.style.display=r&&r.type!=='소매'?'block':'none';overlay.classList.add('show');applyAutoCosts();toggleOtherCost('encar');updateEncarCompareUI()}
 function closeForm(){overlay.classList.remove('show')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('show')){e.preventDefault();e.stopPropagation()}});
 function isAndroidApp(){return !!(window.AndroidFile||window.AndroidPurchase||window.AndroidRegistrationOCR||window.AndroidExternal)}
@@ -422,6 +423,7 @@ function openEncarCompare(){
  window.open(url,'_blank','noopener,noreferrer');
 }
 function formData(){const old=editing?all().find(x=>x.id===editing):null;let r={...(old||{}),id:editing||('r'+Date.now()),updatedAt:Date.now()};ids.forEach(k=>r[k]=moneyIds.includes(k)||['paintPanels','auctionCount'].includes(k)?n(k):document.getElementById(k).value);r.repairs=repairData();r.prepExtra=r.repairs.reduce((a,x)=>a+x.amount,0);r.introItems=costRowsData('intro');r.transportItems=costRowsData('transport');r.intro=r.introItems.reduce((a,x)=>a+x.amount,0);r.transport=r.transportItems.reduce((a,x)=>a+x.amount,0);
+ r.heydEntered=moneyRaw(document.getElementById('heyd').value)!==''&&moneyRaw(document.getElementById('heyd').value)!=='-';
  delete r.auctionCountManualSet;
  if(old&&String(r.type).startsWith('경매')&&Number(r.auctionCount)!==editingAuctionCount){r.auctionCountAsOf=InventoryRules.registrationFriday();r.auctionCountManualSet=true;}
  if(InventoryRules.active(r)){

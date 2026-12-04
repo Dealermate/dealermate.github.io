@@ -14,6 +14,6 @@
   const steps=fridaySteps(record.auctionCountAsOf,date);return steps?{...record,auctionCount:count+steps,auctionCountAsOf:date}:record;
  }
  function auctionFee(rounds){const count=Math.max(0,Math.floor(Number(rounds)||0));return count?33000+Math.min(3,count-1)*22000+Math.max(0,count-4)*44000:0;}
- function feeChecks(r){const keys=r.type==='소매'?[['encar','엔카광고'],['heyd','헤이딜러 수수료']]:[['heyd','헤이딜러 수수료']];return keys.map(([key,label])=>{const amount=Number(r[key])||0;return{key,label,amount,entered:amount!==0,automatic:key==='encar'&&r.encarMode==='auto'&&amount!==0};});}
+ function feeChecks(r){const keys=r.type==='소매'?[['encar','엔카광고'],['heyd','헤이딜러 수수료']]:[['heyd','헤이딜러 수수료']];return keys.map(([key,label])=>{const amount=Number(r[key])||0;return{key,label,amount,entered:amount!==0||(key==='heyd'&&r.heydEntered===true),automatic:key==='encar'&&r.encarMode==='auto'&&amount!==0};});}
  root.InventoryRules={today,registrationFriday,fridaySteps,progress,active,auctionFee,feeChecks};
 })(globalThis);
