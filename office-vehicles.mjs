@@ -17,7 +17,7 @@ function localInventory(){
  try{const value=JSON.parse(localStorage.getItem(INVENTORY)||'[]');return Array.isArray(value)?value:[];}catch{return [];}
 }
 let sdkPromise,client;
-function getClient(){
+export function getClient(){
  if(client)return Promise.resolve(client);
  if(!sdkPromise)sdkPromise=new Promise((resolve,reject)=>{
   if(window.supabase?.createClient){resolve(window.supabase);return;}

@@ -1,14 +1,15 @@
+import {createTransportVehiclePicker} from './transport-vehicles.mjs?v=1';
 import {extractTransportAddress} from './transport-address.mjs?v=1';
 import {buildMessage} from './transport-message.mjs?v=2';
 const $=id=>document.getElementById(id),form=$('requestForm');
 const DRAFT='dealermateTransportDraftV1',PLACES='dealermateTransportPlacesV1';
 let places=[],placeSide=null,searchId=0,loader,timer;
-let activeRecordId=null, savedSnapshot='', contactSide=null;
+let activeRecordId=null, savedSnapshot='', contactSide=null,vehiclePicker;
 function status(text){$('status').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',6000);}
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{status('자동 저장을 하지 못했습니다. 문구를 복사해 보관해 주세요.');return false;}}
 function values(){return Object.fromEntries(new FormData(form));}
-function refresh(save=true){const d=values();$('customPaymentField').hidden=d.payment!=='직접입력';$('preview').textContent=buildMessage(d);if(save)write(DRAFT,d);}
+function refresh(save=true){vehiclePicker?.sync();const d=values();$('customPaymentField').hidden=d.payment!=='직접입력';$('preview').textContent=buildMessage(d);if(save)write(DRAFT,d);}
 function renderPlaces(){
  for(const side of ['origin','destination']){
   const select=$(side+'Preset'),selected=select.value;
@@ -206,3 +207,6 @@ for(const side of ['origin','destination']){
   status('주소를 정리했습니다.'+(parsed.detail?' 건물명·주차 위치는 상세 위치에 넣었습니다.':''));
  });
 }
+
+vehiclePicker=createTransportVehiclePicker({form,onChange:()=>refresh()});
+vehiclePicker.reload();
