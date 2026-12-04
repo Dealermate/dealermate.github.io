@@ -220,30 +220,6 @@ body.purchase-exporting .paper{
 }
 
 
-/* ===== 카톡/출력 안정형 =====
-   꽉찬 화면보다 한 단계 작게: 표 내부는 건드리지 않고 A4 전체에 안전 여백 확보 */
-body.purchase-exporting .paper{
-  width:210mm!important;
-  height:297mm!important;
-  padding:8mm 18mm!important;
-  box-sizing:border-box!important;
-  transform:none!important;
-  box-shadow:none!important;
-  margin:0!important;
-}
-@media print{
-  .paper{
-    width:210mm!important;
-    height:297mm!important;
-    padding:8mm 18mm!important;
-    box-sizing:border-box!important;
-    transform:none!important;
-    box-shadow:none!important;
-    margin:0!important;
-  }
-}
-
-
 /* ===== 파일 저장 후 출력 대응: 표선만 강화 ===== */
 .sheet td{
   border-width:0.38mm!important;
@@ -319,6 +295,15 @@ body.purchase-exporting .sheet td{border-width:1px!important}
 .purchase-address-results{height:min(460px,calc(100dvh - 88px))}
 
 .actions>div:first-child{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.actions .btn{font-size:12px;line-height:1.4;padding:11px 7px;word-break:keep-all;min-width:0}@media(max-width:520px){.actions>div:first-child{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.app{padding-bottom:calc(160px + env(safe-area-inset-bottom))}.actions .btn{padding:10px 6px}}
+
+/* Use A4 more fully while keeping the merged-cell grid intact. */
+.paper{padding:5mm!important}
+.sheet{transform:scale(var(--purchase-sheet-scale,1.09));transform-origin:top center}
+body.purchase-exporting .paper{padding:5mm!important}
+@media print{
+ .paper{padding:5mm!important}
+ #purchaseCloudStatus,#purchaseInventoryDialog,#purchaseAddressDialog{display:none!important}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -751,8 +736,18 @@ function moneyInput(el){let n=el.value.replace(/\D/g,'');el.value=n?Number(n).to
 function numberKor(v){let n=String(v||'').replace(/\D/g,'');if(!n)return '';let nums=['','일','이','삼','사','오','육','칠','팔','구'],small=['','십','백','천'],big=['','만','억','조','경'],out='',g=0;while(n.length){let ch=n.slice(-4);n=n.slice(0,-4);let p='';for(let i=0;i<ch.length;i++){let d=+ch[ch.length-1-i];if(d)p=nums[d]+small[i]+p}if(p)out=p+big[g]+out;g++}return out+'원';}
 function setp(k,v){document.querySelectorAll('[data-p="'+k+'"]').forEach(e=>e.textContent=v||'')}
 function dateFmt(v){if(!v)return '';let a=v.split('-');return a.length===3?`${a[0]}/${a[1]}/${a[2]}`:v}
-function render(){let o=vals();Object.keys(o).forEach(k=>setp(k,o[k]));setp('mileage',o.mileage?(o.mileage.replace(/\D/g,'')?Number(o.mileage.replace(/\D/g,'')).toLocaleString('ko-KR')+'키로':o.mileage):'');setp('purchasePrice',o.purchasePrice?o.purchasePrice+'원':'');setp('mortgageAmount',o.mortgageAmount?(Number(o.mortgageAmount.replace(/\D/g,'')).toLocaleString('ko-KR')+'원'):'');setp('purchaseDate',dateFmt(o.purchaseDate));setp('inspectionDate',dateFmt(o.inspectionDate));setp('arrivalDate',dateFmt(o.arrivalDate));setp('docsDate',dateFmt(o.docsDate));saveForm();}
+function render(){let o=vals();Object.keys(o).forEach(k=>setp(k,o[k]));setp('mileage',o.mileage?(o.mileage.replace(/\D/g,'')?Number(o.mileage.replace(/\D/g,'')).toLocaleString('ko-KR')+'키로':o.mileage):'');setp('purchasePrice',o.purchasePrice?o.purchasePrice+'원':'');setp('mortgageAmount',o.mortgageAmount?(Number(o.mortgageAmount.replace(/\D/g,'')).toLocaleString('ko-KR')+'원'):'');setp('purchaseDate',dateFmt(o.purchaseDate));setp('inspectionDate',dateFmt(o.inspectionDate));setp('arrivalDate',dateFmt(o.arrivalDate));setp('docsDate',dateFmt(o.docsDate));saveForm();fitPurchaseSheet();}
 function showTab(t){let f=t==='form';document.getElementById('formView').style.display=f?'block':'none';document.getElementById('preview').style.display=f?'none':'block';document.getElementById('actions').style.display=f?'block':'none';document.getElementById('tabForm').classList.toggle('on',f);document.getElementById('tabPreview').classList.toggle('on',!f);if(!f){render();fitPaper()}window.scrollTo(0,0)}
+function fitPurchaseSheet(){
+ const paper=document.getElementById('paper'),sheet=paper?.querySelector('.sheet');
+ if(!paper||!sheet||!paper.offsetWidth||!sheet.offsetWidth)return;
+ const style=getComputedStyle(paper);
+ const width=paper.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+ const height=paper.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+ const scale=Math.min(1.10,width/Math.max(sheet.offsetWidth,sheet.scrollWidth),height/Math.max(sheet.offsetHeight,sheet.scrollHeight));
+ if(Number.isFinite(scale)&&scale>0)sheet.style.setProperty('--purchase-sheet-scale',String(scale));
+}
+
 function fitPaper(){if(window.innerWidth>620)return;let p=document.getElementById('paper'),w=p.parentElement;p.style.transform='';w.style.height='';requestAnimationFrame(()=>{let sc=Math.min(1,(window.innerWidth-24)/p.offsetWidth);p.style.transformOrigin='top left';p.style.transform=`scale(${sc})`;w.style.height=(p.offsetHeight*sc)+'px'})}
 fields().forEach(e=>{e.addEventListener('input',()=>saveForm());e.addEventListener('change',()=>saveForm())});
 document.querySelectorAll('[data-direct-for]').forEach(e=>e.addEventListener('input',()=>saveForm()));
@@ -773,6 +768,8 @@ async function exportPurchase(type){
   try{
     document.body.classList.add('purchase-exporting');
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+
+    fitPurchaseSheet();
 
     // PDF는 기존 Android 네이티브 기능 유지
     if(type==='pdf' && window.AndroidPurchase){
@@ -848,8 +845,11 @@ async function exportPurchase(type){
   }finally{
     window.purchaseExportBusy=false;
     document.body.classList.remove('purchase-exporting');
+    fitPurchaseSheet();
   }
 }
+window.addEventListener('beforeprint',()=>{render();fitPurchaseSheet();});
+window.addEventListener('afterprint',()=>{fitPurchaseSheet();if(document.getElementById('preview').style.display==='block')fitPaper();});
 function downloadBlob(blob,name){
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
