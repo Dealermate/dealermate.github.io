@@ -218,7 +218,11 @@ function feeCheckHtml(record){
  return '<div class="fee-checks" aria-label="누락된 비용">'+missing.map(item=>'<span class="fee-check missing">'+(item.key==='encar'?'엔카광고비 확인':'헤이딜러수수료 확인')+'</span>').join('')+'</div>';
 }
 function ensureAuctionCountOption(value){const select=document.getElementById('auctionCount'),count=Math.max(0,Math.floor(Number(value)||0));if(![...select.options].some(o=>o.value===String(count)))select.add(new Option(count+'회차',String(count)));}
+var inventoryRenderPending=false;
 function render(){
+ // Keep the live editor and caret intact when asynchronous saves complete.
+ if(document.activeElement?.matches('input[data-sell-id]')){inventoryRenderPending=true;return;}
+ inventoryRenderPending=false;
  let q=document.getElementById('search').value.trim().toLowerCase(),records=all();
  let retailCount=records.filter(r=>r.type==='소매'&&r.status==='판매중').length;
  let auctionCount=records.filter(r=>r.type!=='소매'&&r.status==='판매중').length;
@@ -241,7 +245,11 @@ function bindQuickCardEvents(){
   el.inputMode='text';
   el.addEventListener('focus',()=>liveMoneyFormat(el));
   el.addEventListener('input',()=>quickSellPrice(el.dataset.sellId,el));
-  el.addEventListener('blur',()=>formatQuickSell(el));
+  el.addEventListener('blur',()=>{
+   formatQuickSell(el);
+   // Let focus settle first; moving to another card must keep its editor intact too.
+   setTimeout(()=>{if(inventoryRenderPending)render();},0);
+  });
  });
  document.querySelectorAll('button[data-encar-id]').forEach(btn=>{
   ['pointerdown','touchstart'].forEach(ev=>btn.addEventListener(ev,stop));
