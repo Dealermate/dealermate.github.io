@@ -23,6 +23,58 @@ header{display:flex;align-items:center;gap:11px;margin-bottom:12px}.home{width:3
 @media(max-width:520px){.app{padding:10px 10px 78px}header{margin-bottom:8px}h1{font-size:19px}.home{width:34px;height:34px}.tabs{margin-bottom:8px}.tab{padding:8px}.summary{gap:5px;margin-bottom:8px}.kpi{padding:9px 8px;border-radius:11px}.kpi b{font-size:13px}.toolbar{margin-bottom:6px}.btn{padding:9px 11px}.car{padding:11px}.carName{font-size:14px}.grid{gap:7px}}
 .fee-checks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.fee-check{font-size:10px;line-height:1.5;border-radius:7px;padding:5px 8px;background:#edf7f2;color:#247852}.fee-check.missing{background:#fff0ef;color:#bf4343}.fee-check.automatic{background:#edf3ff;color:#3c609c}.auction-help{font-size:10px;line-height:1.6;color:var(--muted);margin-top:6px}.meta{gap:8px;flex-wrap:wrap}
 .purchase-picker{width:min(680px,calc(100vw - 24px));max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;color:var(--text)}.purchase-picker::backdrop,#purchaseInventoryDialog::backdrop{background:#101b3077}.picker-head,.picker-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}.picker-head h2{margin:0;font-size:17px}.picker-hint,#inventoryPurchaseListStatus{font-size:12px;line-height:1.6;color:var(--muted)}.picker-controls input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;font-size:12px}.picker-filter{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12px}.picker-filter input{width:17px;height:17px}.picker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.picker-row strong{display:block;font-size:13px;overflow-wrap:anywhere}.picker-row p{font-size:11px;color:var(--muted);margin:5px 0 0}.picker-row button{font-size:11px;flex-shrink:0}.picker-row button:disabled{opacity:.5;cursor:default}#purchaseInventoryDialog .smallbtn{font:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:9px 12px;color:var(--text);text-decoration:none;font-size:12px}.toolbar{flex-wrap:wrap}.toolbar .search{min-width:140px}#inventoryPurchaseListOpen{font-size:12px}@media(max-width:520px){.picker-row{padding:10px}.picker-row button{padding:8px}.toolbar .search{flex-basis:100%}}
+
+/* Compact, responsive accordion inventory list. */
+.list{display:block;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.inventory-columns,.inventory-row>summary{display:grid;grid-template-columns:minmax(180px,1fr) 62px 86px 120px 120px 20px;gap:12px;align-items:center}
+.inventory-columns{padding:11px 14px;background:var(--bg);font-size:11px;font-weight:800;color:var(--muted)}
+.inventory-columns .align-money{text-align:right}
+.inventory-row{border-top:1px solid var(--line);background:var(--card)}
+.inventory-row>summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:66px}
+.inventory-row>summary::-webkit-details-marker{display:none}
+.inventory-row>summary:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+.inventory-row[open]>summary{background:#edf4ff}
+.inventory-identity{min-width:0}
+.inventory-name{display:block;font-size:14px;font-weight:850;overflow-wrap:anywhere}
+.inventory-sub{display:block;margin-top:4px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.inventory-mobile-meta{display:none}
+.inventory-kind{font-size:10px;font-weight:800;color:var(--blue)}
+.inventory-holding{font-size:12px;font-weight:700}
+.inventory-holding.overdue{color:var(--red)}
+.inventory-sale,.inventory-profit{text-align:right;font-size:14px;font-weight:850;white-space:nowrap}
+.inventory-profit{font-size:12px;color:var(--green)}
+.inventory-profit.minus{color:var(--red)}
+.inventory-chevron{width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);justify-self:center;transition:transform .15s}
+.inventory-row[open] .inventory-chevron{transform:rotate(225deg)}
+.inventory-detail{padding:0 14px 13px;background:#edf4ff}
+.inventory-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.inventory-facts span{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}
+.inventory-facts b{font-size:12px;overflow-wrap:anywhere}
+.inventory-detail .fee-checks{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+.inventory-detail .quickTools{display:flex;flex-wrap:wrap;gap:8px}
+.inventory-detail .quickSell{margin:0 auto 0 0;flex-wrap:wrap;justify-content:flex-start}
+.inventory-detail .quickSell input{width:120px}
+.inventory-detail .quickProfit{font-size:11px}
+.inventory-edit{font-size:11px;padding:9px 12px;border:1px solid var(--line)}
+@media(max-width:760px){
+ .inventory-columns{display:none}
+ .inventory-row:first-child{border-top:0}
+ .inventory-row>summary{grid-template-columns:minmax(0,1fr) auto 12px;grid-template-rows:auto auto;column-gap:9px;row-gap:4px;padding:11px 12px;min-height:65px}
+ .inventory-identity{grid-column:1;grid-row:1/3}
+ .inventory-name{font-size:13px}
+ .inventory-sub{font-size:10px}
+ .inventory-mobile-meta{display:inline}
+ .inventory-kind,.inventory-holding{display:none}
+ .inventory-sale{grid-column:2;grid-row:1;font-size:13px}
+ .inventory-profit{grid-column:2;grid-row:2;font-size:11px}
+ .inventory-chevron{grid-column:3;grid-row:1/3}
+ .inventory-detail{padding:0 12px 12px}
+ .inventory-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .inventory-detail .quickSell{flex-basis:100%;gap:6px}
+ .inventory-detail .quickProfit{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.inventory-chevron{transition:none}}
+
 </style></head><body><main class="app">
 <header><a class="home" href="index.html">‹</a><div><h1>매입관리</h1><div class="sub">차량 매입부터 판매까지 한눈에 관리</div></div></header>
 <div class="tabs"><button class="tab active" data-type="소매" onclick="setType('소매')">소매</button><button class="tab" data-type="경매" onclick="setType('경매')">경매</button></div>
@@ -218,27 +270,44 @@ function feeCheckHtml(record){
  return '<div class="fee-checks" aria-label="누락된 비용">'+missing.map(item=>'<span class="fee-check missing">'+(item.key==='encar'?'엔카광고비 확인':'헤이딜러수수료 확인')+'</span>').join('')+'</div>';
 }
 function ensureAuctionCountOption(value){const select=document.getElementById('auctionCount'),count=Math.max(0,Math.floor(Number(value)||0));if(![...select.options].some(o=>o.value===String(count)))select.add(new Option(count+'회차',String(count)));}
+const expandedInventoryIds=new Set();
 var inventoryRenderPending=false;
 function render(){
  // Keep the live editor and caret intact when asynchronous saves complete.
  if(document.activeElement?.matches('input[data-sell-id]')){inventoryRenderPending=true;return;}
  inventoryRenderPending=false;
+ document.querySelectorAll('details[data-inventory-id]').forEach(row=>{const id=row.dataset.inventoryId;if(row.open)expandedInventoryIds.add(id);else expandedInventoryIds.delete(id);});
  let q=document.getElementById('search').value.trim().toLowerCase(),records=all();
  let retailCount=records.filter(r=>r.type==='소매'&&r.status==='판매중').length;
  let auctionCount=records.filter(r=>r.type!=='소매'&&r.status==='판매중').length;
  kRetailCount.textContent=retailCount+'대';kAuctionCount.textContent=auctionCount+'대';
  let a=records.filter(r=>(currentType==='소매'?r.type==='소매':r.type!=='소매')&&r.status===filter&&(!q||(r.carNo+' '+r.carName).toLowerCase().includes(q)));
- list.innerHTML=a.length?a.sort((x,y)=>(y.buyDate||'').localeCompare(x.buyDate||'')).map(r=>{
-  let c=computed(r),warning=(r.status==='판매중'&&c.d>90)?'<b class="stockWarning">⚠ 재고 90일 초과</b>':'';
-  let price=(+r.sellPrice||0)?Math.round((+r.sellPrice)/10000).toLocaleString()+'만원':'';
-  let profit=(c.profit>=0?'+':'')+won(c.profit);
-  let encar=r.type==='소매'?'<button type="button" class="btn primary quickEncar" data-encar-id="'+esc(r.id)+'">엔카</button>':'';
-  return '<article class="car" data-open-id="'+esc(r.id)+'"><div><div class="carTop"><span class="badge '+(r.status==='판매중'?'sale':'done')+'">'+r.status+'</span><span class="badge '+(r.type!=='소매'?'auction':'')+'">'+r.type+'</span>'+(String(r.type).startsWith('경매')?'<span class="badge auction">'+(Number(r.auctionCount)||0)+'회차</span>':'')+'</div><div class="carName">'+esc(r.carName||'차량명 없음')+'</div><div class="carNo">'+esc(r.carNo||'번호 없음')+'</div></div><div class="money"><b>'+short(+r.sellPrice||0)+'</b><small data-card-profit="'+esc(r.id)+'">'+((c.profit>=0?'+':'')+short(c.profit))+'</small></div>'+feeCheckHtml(r)+'<div class="quickTools"><div class="quickSell"><label>판매금액</label><input inputmode="numeric" data-sell-id="'+esc(r.id)+'" value="'+price+'" placeholder="예: 1000만원"><b class="quickProfit '+(c.profit<0?'minus':'')+'" data-quick-profit="'+esc(r.id)+'">'+profit+'</b></div>'+encar+'</div><div class="meta"><span>매입 '+(r.buyDate||'-')+warning+'</span><span>'+c.d+'일 · 원가 '+short((+r.buyPrice||0)+c.expense)+'</span></div></article>'
- }).join(''):'<div class="empty">등록된 차량이 없습니다.<br><b>＋ 등록</b>으로 첫 차량을 추가해보세요.</div>';
+ list.innerHTML=a.length?'<div class="inventory-columns" aria-hidden="true"><span>차량정보</span><span>구분</span><span>보유현황</span><span class="align-money">판매금액</span><span class="align-money">예상수익</span><span></span></div>'+a.sort((x,y)=>(y.buyDate||'').localeCompare(x.buyDate||'')).map(inventoryRowHtml).join(''):'<div class="empty">등록된 차량이 없습니다.<br><b>＋ 등록</b>으로 첫 차량을 추가해보세요.</div>';
  bindQuickCardEvents();
 }
+
+function inventoryRowHtml(r){
+ const c=computed(r),id=esc(r.id),auction=String(r.type).startsWith('경매');
+ const holding=auction?(Number(r.auctionCount)||0)+'회차':c.d+'일';
+ const price=(+r.sellPrice||0)?Math.round((+r.sellPrice)/10000).toLocaleString()+'만원':'';
+ const profit=(c.profit>=0?'+':'')+won(c.profit);
+ const saleLabel=(+r.sellPrice||0)?((+r.sellPrice/10000).toLocaleString('ko-KR',{maximumFractionDigits:2})+'만원'):'미입력';
+ const profitLabel=(c.profit>=0?'+':'')+(Math.round(c.profit/100)/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+'만원';
+ return '<details class="inventory-row" data-inventory-id="'+id+'"'+(expandedInventoryIds.has(String(r.id))?' open':'')+'>'+
+ '<summary aria-label="'+esc((r.carName||'차량명 없음')+' '+(r.carNo||''))+'">'+
+ '<span class="inventory-identity"><span class="inventory-name">'+esc(r.carName||'차량명 없음')+'</span><span class="inventory-sub">'+esc(r.carNo||'번호 없음')+'<span class="inventory-mobile-meta"> · '+esc(r.type)+' · '+holding+'</span></span></span>'+
+ '<span class="inventory-kind">'+esc(r.type)+'</span><span class="inventory-holding '+(!auction&&r.status==='판매중'&&c.d>90?'overdue':'')+'">'+holding+'</span>'+
+ '<span class="inventory-sale" data-card-sale="'+id+'">'+saleLabel+'</span>'+
+ '<span class="inventory-profit '+(c.profit<0?'minus':'')+'" data-card-profit="'+id+'">'+profitLabel+'</span><span class="inventory-chevron" aria-hidden="true"></span></summary>'+
+ '<div class="inventory-detail"><div class="inventory-facts"><div><span>매입금액</span><b>'+won(+r.buyPrice||0)+'</b></div><div><span>부대비용</span><b data-card-expense="'+id+'">'+won(c.expense)+'</b></div><div><span>매입원가</span><b data-card-cost="'+id+'">'+won((+r.buyPrice||0)+c.expense)+'</b></div><div><span>매입일 · 상태</span><b>'+esc(r.buyDate||'-')+' · '+esc(r.status)+'</b></div></div>'+
+ feeCheckHtml(r)+'<div class="quickTools"><div class="quickSell"><label>판매금액 <input inputmode="decimal" data-sell-id="'+id+'" value="'+price+'" placeholder="예: 1000만원" aria-label="'+esc((r.carNo||r.carName||'차량')+' 판매금액 (만원)')+'"></label><b class="quickProfit '+(c.profit<0?'minus':'')+'" data-quick-profit="'+id+'">'+profit+'</b></div>'+
+ (r.type==='소매'?'<button type="button" class="btn quickEncar" data-encar-id="'+id+'">엔카</button>':'')+
+ '<button type="button" class="btn ghost inventory-edit" data-edit-id="'+id+'">차량 수정</button></div></div></details>';
+}
+
 function bindQuickCardEvents(){
- document.querySelectorAll('.car[data-open-id]').forEach(card=>card.addEventListener('click',e=>{if(e.target.closest('.quickTools'))return;openForm(card.dataset.openId)}));
+ document.querySelectorAll('details[data-inventory-id]').forEach(row=>row.addEventListener('toggle',()=>{if(!row.isConnected)return;const id=row.dataset.inventoryId;if(row.open)expandedInventoryIds.add(id);else expandedInventoryIds.delete(id);}));
+ document.querySelectorAll('button[data-edit-id]').forEach(btn=>btn.addEventListener('click',()=>openForm(btn.dataset.editId)));
  const stop=e=>e.stopPropagation();
  document.querySelectorAll('input[data-sell-id]').forEach(el=>{
   ['click','pointerdown','touchstart','focus'].forEach(ev=>el.addEventListener(ev,stop));
@@ -264,7 +333,13 @@ function quickSellPrice(id,el){
  let r=a[i];r.sellPrice=man*10000;r.updatedAt=Date.now();a[i]=r;put(a);cloudUpsert(r);
  let c=computed(r),full=document.querySelector('[data-quick-profit="'+CSS.escape(String(id))+'"]'),small=document.querySelector('[data-card-profit="'+CSS.escape(String(id))+'"]');
  if(full){full.textContent=(c.profit>=0?'+':'')+won(c.profit);full.classList.toggle('minus',c.profit<0)}
- if(small)small.textContent=(c.profit>=0?'+':'')+short(c.profit);
+ if(small){small.textContent=(c.profit>=0?'+':'')+(Math.round(c.profit/100)/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+'만원';small.classList.toggle('minus',c.profit<0)}
+ const card=el.closest('details');
+ if(card){
+  card.querySelector('[data-card-sale]').textContent=man?man.toLocaleString('ko-KR')+'만원':'미입력';
+  card.querySelector('[data-card-expense]').textContent=won(c.expense);
+  card.querySelector('[data-card-cost]').textContent=won((+r.buyPrice||0)+c.expense);
+ }
 }
 function openRecordEncar(id){
  let r=all().find(x=>String(x.id)===String(id));if(!r)return;
